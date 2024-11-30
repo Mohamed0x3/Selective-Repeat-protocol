@@ -18,6 +18,7 @@
 
 #include <omnetpp.h>
 #include <vector>
+#include <fstream>
 #include "DataLinkMessage_m.h"
 using namespace omnetpp;
 
@@ -34,21 +35,27 @@ enum class FrameType
 class Node : public cSimpleModule
 {
 private:
-    std::vector<std::string> lines;
-    int window_size;
-    std::vector<cMessage *> timeout_msgs;
+    std::vector<std::string> lines;           // vector of all lines
+    int window_size;                          // window size
+    int sequence_number;                      // sequence number
+    std::vector<cMessage *> timeout_messages; // [window_size] TimeOut messages (in case ACK - cancel it | else send it again)
+    std::vector<bool> buffer;                 // [sequence number] buffer
+    std::ofstream output_file;                // output file
+    int next_frame_num;                       // in case of sender: this is the next frame to send
+                                              // in case of receiver: this is the next frame to expect
 
     // ========== Methods
     void readInputFile(std::string file_path);
     // ================== Framing (Tested ")
-    std::string frameThePayload(std::string payload);
-    std::string deframeThePayload(std::string framed_payload);
+    std::string frameTheMessage(std::string payload);
+    std::string deframeTheMessage(std::string framed_payload);
     // ================== CRC (Tested ")
     char calcCRC(std::string framed_payload);
     bool checkCRC(std::string framed_payload, uint8_t trailer);
     // ================== Output
-    bool Node::logIt(std::string line);
+    void logIt(std::string line);
     // ================== Communication
+    void sendMessage(std::string payload);
     // void sendFrame(FrameType frame_type, std::string payload);
     // void sendNACK(std::string payload);
     // void sendACK(std::string payload);
