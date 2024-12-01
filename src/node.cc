@@ -37,7 +37,8 @@ void Node::initialize()
     par_PT = 0.5;
     par_TO = 10;
     par_ED = 4;
-    par_DD = 1;
+    par_DD = 0.1;
+    par_TD = 1;
 
     // Variabales
     next_frame_num = 0;
@@ -318,55 +319,81 @@ void Node::sendMessage(std::string line, int frame_num)
     if (delay)
         delay_interval = par_ED;
 
-    double time = (frame_num + 1) * par_PT + par_TD;
+    omnetpp::SimTime time = (frame_num + 1) * par_PT; // this is the time delay before i send msg (that will be logged before transimission)
 
-    // i send this message after i finished my PT
+    dl_message->setPayload(framed_message.c_str());
     // Send the message
     // - Case no error
     if (error_code == "0000") // No Error
     {
-        dl_message->setPayload(framed_message.c_str());
         // log Data transmission
-        omnetpp::SimTime time = simTime() + (frame_num + 1) * par_PT + par_TD;
-        logSendData(time, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
-        // Send the message
-        sendDelayed(dl_message, time, "port$o");
+        logSendData(simTime() + time, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
+        // Send the message (transmission = TD)
+        sendDelayed(dl_message, time + par_TD, "port$o");
     }
-    else if (error_code == "0001") // Delay
+    else if (error_code.substr(1) == "001") // Delay (x001)
     {
-        dl_message->setPayload(framed_message.c_str());
         // log Data transmission
-        omnetpp::SimTime time = simTime() + (frame_num + 1) * par_PT + par_TD + par_ED;
-        logSendData(time, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
-        // Send the message
-        sendDelayed(dl_message, time, "port$o");
+        logSendData(simTime() + time, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
+        // Send the message (transmission = TD + ED)
+        sendDelayed(dl_message, time + par_TD + par_ED, "port$o");
     }
-    else if (error_code == "0010") // Duplication
+    else if (error_code.substr(1) == "010") // Duplication (x010)
     {
-        dl_message->setPayload(framed_message.c_str());
-        // log Data transmission
-        omnetpp::SimTime time = simTime() + (frame_num + 1) * par_PT + par_TD + par_DD;
-        duplicate_ver++;
-        logSendData(time, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
-        duplicate_ver++;
-        logSendData(time + 0.1, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
-        // Send the message
         DataLinkMessage_Base *dl_message2 = dl_message->dup(); // duplicate the message
-        sendDelayed(dl_message, time, "port$o");
-        sendDelayed(dl_message2, time + 0.1, "port$o");
-    }
-    else if (error_code == "0011") // Delay and Duplication
-    {
-        dl_message->setPayload(framed_message.c_str());
+
         // log Data transmission
-        omnetpp::SimTime time = simTime() + (frame_num + 1) * par_PT + par_ED;
         duplicate_ver++;
-        logSendData(time, dl_message, modified_bit, "No", duplicate_ver, par_ED);
+        logSendData(simTime() + time, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
+        // Send the message (transmission = TD)
+        sendDelayed(dl_message, time + par_TD, "port$o");
+
+        // log Data transmission
         duplicate_ver++;
-        logSendData(time + 0.1, dl_message, modified_bit, "No", duplicate_ver, par_ED);
-        // Send the message
+        time += par_DD;
+        logSendData(simTime() + time, dl_message2, modified_bit, loss_str, duplicate_ver, delay_interval);
+        // Send the message (transmission = TD)
+        sendDelayed(dl_message2, time + par_TD, "port$o");
+    }
+    else if (error_code.substr(1) == "011") // Delay and Duplication (x011)
+    {
         DataLinkMessage_Base *dl_message2 = dl_message->dup(); // duplicate the message
-        sendDelayed(dl_message, time, "port$o");
-        sendDelayed(dl_message2, time + 0.1, "port$o");
+
+        // log Data transmission
+        duplicate_ver++;
+        logSendData(simTime() + time, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
+        // Send the message (transmission = TD + ED)
+        sendDelayed(dl_message, time + par_TD + par_ED, "port$o");
+
+        // log Data transmission
+        duplicate_ver++;
+        time += par_DD;
+        logSendData(simTime() + time, dl_message2, modified_bit, loss_str, duplicate_ver, delay_interval);
+        // Send the message (transmission = TD + ED)
+        sendDelayed(dl_message2, time + par_TD + par_ED, "port$o");
+    }
+    else if (error_code[1] == '1' && error_code[2] == '0') // loss but not duplication (x10x) [modificatoin is already handeled]
+    {
+        // log Data transmission
+        logSendData(simTime() + time, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
+        // Send the message (transmission = TD)
+        // sendDelayed(dl_message, time + par_TD, "port$o");// sorry bro :(
+    }
+    else if (error_code[1] == '1' && error_code[2] == '1') // loss and duplication (x11x) [modificatoin is already handeled]
+    {
+        DataLinkMessage_Base *dl_message2 = dl_message->dup(); // duplicate the message
+
+        // log Data transmission
+        duplicate_ver++;
+        logSendData(simTime() + time, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
+        // Send the message (transmission = TD + ED)
+        // sendDelayed(dl_message, time + par_TD + par_ED, "port$o"); // sorry bro :(
+
+        // log Data transmission
+        duplicate_ver++;
+        time += par_DD;
+        logSendData(simTime() + time, dl_message2, modified_bit, loss_str, duplicate_ver, delay_interval);
+        // Send the message (transmission = TD + ED)
+        // sendDelayed(dl_message2, time + par_TD + par_ED, "port$o"); // sorry bro :(
     }
 }

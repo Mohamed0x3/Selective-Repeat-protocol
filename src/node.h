@@ -45,10 +45,13 @@ private:
                                               // in case of receiver: this is the next frame to expect
     int current_frame;                        // Sender buffer start index
 
-    double par_PT;
-    double par_TO;
-    double par_ED;
-    double par_DD;
+    double par_TO; // timeout
+    // in the sender
+    double par_PT; // processing
+    double par_DD; // duplication error
+    // In the connection
+    double par_ED; // delay error
+    double par_TD; // transmission delay
     // ========== Methods
     void readInputFile(std::string file_path);
     // ================== Framing (Tested ")
