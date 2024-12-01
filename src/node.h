@@ -32,8 +32,9 @@ enum class FrameType
 
 enum class AlertType
 {
-    PRINT,   // 0
-    TIME_OUT // 1
+    PRINT,         // 0
+    TIME_OUT,      // 1
+    PRINT_AND_NEXT // - TODO: Print and send the next message
 };
 
 /**
@@ -48,8 +49,8 @@ private:
     std::vector<InNodeMsg_Base *> timeout_messages; // [window_size] TimeOut messages (in case ACK - cancel it | else send it again)
     std::vector<bool> buffer;                       // [sequence number] buffer
     std::ofstream output_file;                      // output file
-    int next_frame_num;                             // in case of sender: this is the next frame to send
-                                                    // in case of receiver: this is the next frame to expect
+    int next_frame_num;                             // in case of sender: this is the next frame num to send
+                                                    // in case of receiver: this is the next seq_num to expect
     int current_frame;                              // Sender buffer start index
 
     double par_TO; // timeout
@@ -72,14 +73,13 @@ private:
     void logLineRead(int frame_num, std::string error_code);
     void logSendData(omnetpp::SimTime time, DataLinkMessage_Base *msg, int modified_bit, std::string loss, int duplicate_ver, int delay_interval);
     void logTimeOut(int index_in_window);
-    void logSendControl();
+    void logSendControl(std::string contorl, int seq_num, bool loss);
     void logReceiveData();
     // ================== Communication
-    void sendMessage(std::string line, int frame_num);
+    void sendMessage(std::string line, int frame_num, double time_delay = -1);
     // void sendFrame(FrameType frame_type, std::string payload);
     // void sendNACK(std::string payload);
     // void sendACK(std::string payload);
-    // void sendDATA(std::string payload);
     // void scheduleTimeout(FrameType frame_type, std::string payload);
 
 protected:

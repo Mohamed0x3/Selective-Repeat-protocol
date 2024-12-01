@@ -40,7 +40,7 @@ void Node::initialize()
     par_DD = 0.1;
     par_TD = 1;
 
-    // Variabales
+    // Variables
     next_frame_num = 0;
     current_frame = 0;
 
@@ -48,7 +48,7 @@ void Node::initialize()
     timeout_messages.resize(sequence_number, nullptr);
 
     // Create the output file || clear it if exist
-    output_file("output.txt", std::ios::trunc);
+    output_file.open("output.txt", std::ios::trunc);
     output_file.close();
 }
 
@@ -57,11 +57,11 @@ void Node::handleMessage(cMessage *msg)
     DataLinkMessage_Base *dl_msg = dynamic_cast<DataLinkMessage_Base *>(msg);
 
     // Sender
-    // - Message from the coorinator [START]
+    // - Message from the coordinator [START]
     // - Message from myself [TIME_OUT]
     // - Message from Receiver [ACK / NACK]
 
-    // Reciver
+    // Receiver
     // - Message from the sender [DATA]
 
     // Check if the message is from the coordinator
@@ -71,10 +71,83 @@ void Node::handleMessage(cMessage *msg)
         if (dl_msg->getType() == int(FrameType::DATA))
         {
             // -- DATA (Receiver <- Sender) || I am the Receiver
+            if (checkCRC(dl_msg->getPayload(), dl_msg->getTrailer()))
+            {
+                // correct data
+                if (!buffer[dl_msg->getHeader()]) // first time
+                    logIt("Uploading payload=[" + deframeTheMessage(dl_msg->getPayload()) + "] and seq_num =[" + std::to_string(dl_msg->getHeader()) + "] to the network layer");
+                buffer[dl_msg->getHeader()] = true; // mark it as received correct
+                if (dl_msg->getHeader() == next_frame_num)
+                {
+                    // Update the frame that i expect then ACK
+                    while (buffer[next_frame_num])
+                    {
+                        buffer[next_frame_num] = false;
+                        next_frame_num = (next_frame_num + 1) % sequence_number;
+                    }
+
+                    logSendControl("ACK", next_frame_num, false); // TODO: handle lost here
+
+                    DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
+                    ack_msg->setType(int(FrameType::ACK));
+                    ack_msg->setHeader(next_frame_num);
+                    sendDelayed(ack_msg, par_PT + par_TD, "port$o");
+                }
+                else
+                {
+                    // another frame then NACK
+                    logSendControl("NACK", next_frame_num, false); // TODO: handle lost here
+
+                    DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
+                    ack_msg->setType(int(FrameType::NACK));
+                    ack_msg->setHeader(next_frame_num);
+                    sendDelayed(ack_msg, par_PT + par_TD, "port$o");
+                }
+            }
+            // Else no reply "NACKs are sent for errored (but in order messages only)."
+            else
+            {
+                if (dl_msg->getHeader() == next_frame_num)
+                {
+                    // another frame then NACK
+                    logSendControl("NACK", next_frame_num, false); // TODO: handle lost here
+
+                    DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
+                    ack_msg->setType(int(FrameType::NACK));
+                    ack_msg->setHeader(next_frame_num);
+                    sendDelayed(ack_msg, par_PT + par_TD, "port$o");
+                }
+            }
         }
         else
         {
             // -- ACK / NACK (Sender <- Receiver) || I am the Sender
+            if (dl_msg->getType() == int(FrameType::ACK))
+            {
+                // ACK (accumulate)
+                int seq_num = dl_msg->getHeader(); // get control message with next seq_num
+                if (seq_num >= sequence_number)    // this shouldn't happen
+                    throw std::runtime_error("ERR:: Message header is wrong!");
+                for (int i = current_frame; i < seq_num; i++)
+                {
+                    // cancel and delete all prev messages
+                    if (timeout_messages[i] != nullptr) // useless condition (always exist)
+                        cancelAndDelete(timeout_messages[i]);
+                    timeout_messages[i] = nullptr;
+                }
+                current_frame = seq_num;
+                EV << "Got ACK on seq_num=" << seq_num << std::endl;
+            }
+            else
+            {
+                // NACK
+                int seq_num = dl_msg->getHeader(); // get control message seq_num
+                if (seq_num >= sequence_number)    // this shouldn't happen
+                    throw std::runtime_error("ERR:: Message header is wrong!");
+                // send same frame again
+
+                EV << "Got NACK on seq_num=" << seq_num << std::endl;
+            }
         }
     }
     else
@@ -82,26 +155,28 @@ void Node::handleMessage(cMessage *msg)
         // - Message from coordinator or from myself
         if (msg->isSelfMessage())
         {
+            // -- Message from myself
             InNodeMsg_Base *alert_msg = dynamic_cast<InNodeMsg_Base *>(msg);
             if (alert_msg->getType() == int(AlertType::TIME_OUT))
             {
-
-                // -- Message from myself (timeout)
+                // --- Message from myself (timeout)
                 int seq_num = std::stoi(alert_msg->getStr_data());
-                if (seq_num >= sequence_number) // this should n't happen
+                if (seq_num >= sequence_number) // this shouldn't happen
                     throw std::runtime_error("ERR:: Failed to cast the timeout message");
 
-                EV << "Timeout for frame number: " << current_frame + seq_num << endl;
+                logTimeOut(seq_num);
                 // Send the message again and set new timeout
-                // scheduleAt(simTime() + (par_PT * (next_frame_num + 1)) + par_TO, timeout_msg);
+                std::string line = lines[current_frame + seq_num];
+                for (int i = 0; i < 4; i++)
+                    line[i] = '0';
+                sendMessage(line, seq_num, par_PT); // Send the correct message
+                scheduleAt(simTime() + par_TO, alert_msg);
             }
             else if (alert_msg->getType() == int(AlertType::PRINT))
             {
-                // print something
+                // --- Message from myself (print something)
                 logIt(alert_msg->getStr_data());
             }
-
-            return;
         }
         else
         {
@@ -133,7 +208,7 @@ void Node::handleMessage(cMessage *msg)
                 scheduleAt(simTime() + ((i + 1) * par_PT) + par_TO, timeout_msg);
 
                 // schedule message send
-                sendMessage(lines[i], next_frame_num); // first window
+                sendMessage(lines[i], next_frame_num % sequence_number); // first window
                 next_frame_num++;
             }
         }
@@ -273,12 +348,25 @@ void Node::logSendData(omnetpp::SimTime time, DataLinkMessage_Base *msg, int mod
     message->setStr_data(data.c_str());
     scheduleAt(time, message);
 }
-void Node::logTimeOut(int index_in_window)
+void Node::logTimeOut(int seq_num)
 {
-    logIt("Time out event at time [" + simTime().str() + "], at Node[" + std::to_string(getIndex()) + "] for frame with seq_num=[" + std::to_string(index_in_window + current_frame % sequence_number) + "]");
+    // As this is called when the timeout happend, then i will log it immediately
+    logIt("Time out event at time [" + simTime().str() + "], at Node[" + std::to_string(getIndex()) + "] for frame with seq_num=[" + std::to_string(seq_num) + "]");
 }
-void Node::logSendControl() {}
-void Node::logReceiveData() {}
+void Node::logSendControl(std::string control, int seq_num, bool loss)
+{
+    omnetpp::SimTime time = simTime() + par_PT;
+    std::string data = "At time[" + time.str() + "], Node[" + std::to_string(getIndex()) + "] Sending [" + control + "] with number [" + std::to_string(seq_num) + "] , loss [" + (loss ? "Yes" : "No") + " ]";
+
+    InNodeMsg_Base *message = new InNodeMsg_Base();
+    message->setType(int(AlertType::PRINT));
+    message->setStr_data(data.c_str());
+    scheduleAt(time, message);
+}
+void Node::logReceiveData()
+{
+    // I think this will be log immediatly
+}
 
 void Node::logIt(std::string line)
 {
@@ -295,15 +383,15 @@ void Node::logIt(std::string line)
 // =====================================================
 // =================== Communication ===================
 // =====================================================
-void Node::sendMessage(std::string line, int frame_num)
+void Node::sendMessage(std::string line, int seq_num, double time_delay)
 {
     // Get message data & errors
-    std::string error_code = lines[frame_num].substr(0, 4);
-    std::string msg_data = lines[frame_num].substr(5);
+    std::string error_code = line.substr(0, 4);
+    std::string msg_data = line.substr(5);
     std::string framed_message = frameTheMessage(msg_data);
     // create a new DataLinkMessage
     DataLinkMessage_Base *dl_message = new DataLinkMessage_Base();
-    dl_message->setHeader(frame_num % sequence_number);
+    dl_message->setHeader(seq_num);
     dl_message->setTrailer(calcCRC(framed_message)); // crc
     dl_message->setType(int(FrameType::DATA));
 
@@ -339,7 +427,9 @@ void Node::sendMessage(std::string line, int frame_num)
     if (delay)
         delay_interval = par_ED;
 
-    omnetpp::SimTime time = (frame_num + 1) * par_PT; // this is the time delay before i send msg (that will be logged before transimission)
+    omnetpp::SimTime time = (next_frame_num + 1) * par_PT; // this is the time delay before i send msg (that will be logged before transimission)
+    if (time_delay >= 0)
+        time = time_delay;
 
     dl_message->setPayload(framed_message.c_str());
     // Send the message
