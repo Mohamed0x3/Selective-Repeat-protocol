@@ -20,6 +20,7 @@
 #include <vector>
 #include <fstream>
 #include "DataLinkMessage_m.h"
+#include "InNodeMsg_m.h"
 using namespace omnetpp;
 
 enum class FrameType
@@ -29,21 +30,27 @@ enum class FrameType
     DATA  // 2
 };
 
+enum class AlertType
+{
+    PRINT,   // 0
+    TIME_OUT // 1
+};
+
 /**
  * TODO - Generated class
  */
 class Node : public cSimpleModule
 {
 private:
-    std::vector<std::string> lines;           // vector of all lines
-    int window_size;                          // window size
-    int sequence_number;                      // sequence number
-    std::vector<cMessage *> timeout_messages; // [window_size] TimeOut messages (in case ACK - cancel it | else send it again)
-    std::vector<bool> buffer;                 // [sequence number] buffer
-    std::ofstream output_file;                // output file
-    int next_frame_num;                       // in case of sender: this is the next frame to send
-                                              // in case of receiver: this is the next frame to expect
-    int current_frame;                        // Sender buffer start index
+    std::vector<std::string> lines;                 // vector of all lines
+    int window_size;                                // window size
+    int sequence_number;                            // sequence number
+    std::vector<InNodeMsg_Base *> timeout_messages; // [window_size] TimeOut messages (in case ACK - cancel it | else send it again)
+    std::vector<bool> buffer;                       // [sequence number] buffer
+    std::ofstream output_file;                      // output file
+    int next_frame_num;                             // in case of sender: this is the next frame to send
+                                                    // in case of receiver: this is the next frame to expect
+    int current_frame;                              // Sender buffer start index
 
     double par_TO; // timeout
     // in the sender

@@ -47,8 +47,8 @@ void Node::initialize()
     buffer.resize(sequence_number, false);
     timeout_messages.resize(sequence_number, nullptr);
 
-    // Create the output file
-    output_file.open("ouptut.txt");
+    // Create the output file || clear it if exist
+    output_file("output.txt", std::ios::trunc);
     output_file.close();
 }
 
@@ -82,16 +82,24 @@ void Node::handleMessage(cMessage *msg)
         // - Message from coordinator or from myself
         if (msg->isSelfMessage())
         {
-            // -- Message from myself (timeout)
-            auto it = std::find(timeout_messages.begin(), timeout_messages.end(), msg);
-            if (it == timeout_messages.end()) // this should n't happen
-                throw std::runtime_error("ERR:: Failed to find the timeout message");
+            InNodeMsg_Base *alert_msg = dynamic_cast<InNodeMsg_Base *>(msg);
+            if (alert_msg->getType() == int(AlertType::TIME_OUT))
+            {
 
-            int index = current_frame + std::distance(timeout_messages.begin(), it);
+                // -- Message from myself (timeout)
+                int seq_num = std::stoi(alert_msg->getStr_data());
+                if (seq_num >= sequence_number) // this should n't happen
+                    throw std::runtime_error("ERR:: Failed to cast the timeout message");
 
-            EV << "Timeout for frame: " << index << endl;
-            // Send the message again and set new timeout
-            // scheduleAt(simTime() + (par_PT * (next_frame_num + 1)) + par_TO, timeout_msg);
+                EV << "Timeout for frame number: " << current_frame + seq_num << endl;
+                // Send the message again and set new timeout
+                // scheduleAt(simTime() + (par_PT * (next_frame_num + 1)) + par_TO, timeout_msg);
+            }
+            else if (alert_msg->getType() == int(AlertType::PRINT))
+            {
+                // print something
+                logIt(alert_msg->getStr_data());
+            }
 
             return;
         }
@@ -117,8 +125,10 @@ void Node::handleMessage(cMessage *msg)
                 logLineRead(i, error_code);
 
                 // Set Message Timout (After my PT and before Transmission)
-                cMessage *timeout_msg = new cMessage("TIME_OUT");
-                timeout_messages[i] = (timeout_msg); // each timeout message is store in i's pos (to cencel it in future)
+                InNodeMsg_Base *timeout_msg = new InNodeMsg_Base();
+                timeout_msg->setType(int(AlertType::TIME_OUT));
+                timeout_msg->setStr_data(std::to_string(i).c_str()); // frame seq_number
+                timeout_messages[i] = timeout_msg;                   // each timeout message is store in i's pos (to cencel it in future)
                 // timeout = simTime + processingTime (of all prev messages - including me) + timeout timer
                 scheduleAt(simTime() + ((i + 1) * par_PT) + par_TO, timeout_msg);
 
@@ -246,12 +256,22 @@ bool Node::checkCRC(std::string framed_payload, uint8_t trailer)
 
 void Node::logLineRead(int frame_num, std::string error_code)
 {
-    omnetpp::SimTime t = simTime() + frame_num * par_PT;
-    logIt("At time [" + t.str() + "], Node[" + std::to_string(getIndex()) + "] , Introducing channel error with code =[" + error_code + "] .");
+    omnetpp::SimTime time = simTime() + frame_num * par_PT;
+    std::string data = "At time [" + time.str() + "], Node[" + std::to_string(getIndex()) + "] , Introducing channel error with code =[" + error_code + "] .";
+
+    InNodeMsg_Base *message = new InNodeMsg_Base();
+    message->setType(int(AlertType::PRINT));
+    message->setStr_data(data.c_str());
+    scheduleAt(time, message);
 }
 void Node::logSendData(omnetpp::SimTime time, DataLinkMessage_Base *msg, int modified_bit = -1, std::string loss = "No", int duplicate_ver = 0, int delay_interval = 0)
 {
-    logIt("At time [" + time.str() + "], Node[" + std::to_string(getIndex()) + "] [sent] frame with seq_num=[" + std::to_string(msg->getHeader()) + "] and payload=[" + msg->getPayload() + "] and trailer=[" + std::bitset<8>(msg->getTrailer()).to_string() + "] , Modified [" + std::to_string(modified_bit) + "] , Lost [" + (loss) + "], Duplicate [" + std::to_string(duplicate_ver) + "], Delay [" + std::to_string(delay_interval) + "].");
+    std::string data = "At time [" + time.str() + "], Node[" + std::to_string(getIndex()) + "] [sent] frame with seq_num=[" + std::to_string(msg->getHeader()) + "] and payload=[" + msg->getPayload() + "] and trailer=[" + std::bitset<8>(msg->getTrailer()).to_string() + "] , Modified [" + std::to_string(modified_bit) + "] , Lost [" + (loss) + "], Duplicate [" + std::to_string(duplicate_ver) + "], Delay [" + std::to_string(delay_interval) + "].";
+
+    InNodeMsg_Base *message = new InNodeMsg_Base();
+    message->setType(int(AlertType::PRINT));
+    message->setStr_data(data.c_str());
+    scheduleAt(time, message);
 }
 void Node::logTimeOut(int index_in_window)
 {
