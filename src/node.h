@@ -43,7 +43,12 @@ private:
     std::ofstream output_file;                // output file
     int next_frame_num;                       // in case of sender: this is the next frame to send
                                               // in case of receiver: this is the next frame to expect
+    int current_frame;                        // Sender buffer start index
 
+    double par_PT;
+    double par_TO;
+    double par_ED;
+    double par_DD;
     // ========== Methods
     void readInputFile(std::string file_path);
     // ================== Framing (Tested ")
@@ -54,6 +59,11 @@ private:
     bool checkCRC(std::string framed_payload, uint8_t trailer);
     // ================== Output
     void logIt(std::string line);
+    void logLineRead(int frame_num, std::string error_code);
+    void logSendData(omnetpp::SimTime time, DataLinkMessage_Base *msg, int modified_bit, std::string loss, int duplicate_ver, int delay_interval);
+    void logTimeOut(int index_in_window);
+    void logSendControl();
+    void logReceiveData();
     // ================== Communication
     void sendMessage(std::string line, int frame_num);
     // void sendFrame(FrameType frame_type, std::string payload);

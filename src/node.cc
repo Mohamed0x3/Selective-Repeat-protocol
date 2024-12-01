@@ -14,8 +14,9 @@
 //
 
 #include "node.h"
-#include <fstream>             // For reading from file
-#include <bitset>              // For binary level operations like CRC
+#include <fstream> // For reading from file
+#include <bitset>  // For binary level operations like CRC
+#include <algorithm>
 #include "DataLinkMessage_m.h" // For DL_Message
 
 Define_Module(Node);
@@ -29,16 +30,21 @@ void Node::initialize()
     // Parameters
     window_size = 4;
     sequence_number = 7;
-    // TODO: fix this error
+    // TODO: fix reading parameters error
     // window_size = getParentModule()->par("WS").intValue();
     // sequence_number = getParentModule()->par("SN").intValue();
 
+    par_PT = 0.5;
+    par_TO = 10;
+    par_ED = 4;
+    par_DD = 1;
+
     // Variabales
-    int next_frame_num = 0; // Receiver expect this as next frame
-                            // Sender will send this as next frame
+    next_frame_num = 0;
+    current_frame = 0;
 
     buffer.resize(sequence_number, false);
-    timeout_messages.resize(window_size, nullptr);
+    timeout_messages.resize(sequence_number, nullptr);
 
     // Create the output file
     output_file.open("ouptut.txt");
@@ -47,66 +53,85 @@ void Node::initialize()
 
 void Node::handleMessage(cMessage *msg)
 {
-    // // TODO - Generated method body
-    // // Check if the message is from the coordinator
-    // DataLinkMessage_Base *dl_msg = dynamic_cast<DataLinkMessage_Base *>(msg);
+    DataLinkMessage_Base *dl_msg = dynamic_cast<DataLinkMessage_Base *>(msg);
 
-    // if (dl_msg)
-    // {
-    //     // - message from the other node.
-    //     return;
-    // }
-    // else
-    // {
-    //     // - Message from coordinator or from myself
-    //     if (msg->isSelfMessage())
-    //     {
-    //         // -- Message from myself (timeout)
-    //         int index = 0;
-    //         while (timeout_messages[index] != msg)
-    //             index++;
-    //         // Send the message again and send new timeout
-    //         scheduleAt(simTime() + (getParentModule()->par("PT").doubleValue() * (next_frame_num + 1)) + getParentModule()->par("TO").doubleValue(), timeout_msg);
-    //         return;
-    //     }
-    //     else
-    //     {
-    //         // -- Message from coordinator
-    //         // --- Read the input file
-    //         if (getIndex() == 0)
-    //         {
-    //             EV << "node 1 was here" << std::endl;
-    //             readInputFile("input0.txt");
-    //         }
-    //         else
-    //         {
-    //             EV << "node 1 was here" << std::endl;
-    //             readInputFile("input1.txt");
-    //         }
-    //         // --- Schedule first WS frames
-    //         for (int i = 0; i < window_size && i < lines.size(); i++)
-    //         {
+    // Sender
+    // - Message from the coorinator [START]
+    // - Message from myself [TIME_OUT]
+    // - Message from Receiver [ACK / NACK]
 
-    //             std::string error_code = lines[i].substr(0, 4);
-    //             // 1. Upon reading each line in the sender
-    //             logIt("At time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] , Introducing channel error with code =[" + error_code + "] .");
+    // Reciver
+    // - Message from the sender [DATA]
 
-    //             // Set Message Timout
-    //             cMessage *timeout_msg = new cMessage("TIME_OUT");
-    //             timeout_messages.push_back(timeout_msg); // each timeout message is store in i's pos (to cencel it in future)
-    //             // timeout = simTime + processingTime (of all prev messages) + timeout timer
-    //             scheduleAt(simTime() + (getParentModule()->par("PT").doubleValue() * (i + 1)) + getParentModule()->par("TO").doubleValue(), timeout_msg);
-    //             // Set ack buffer
-    //             buffer.push_back(false); // when receive ack will update it
+    // Check if the message is from the coordinator
+    if (dl_msg)
+    {
+        // - message from the other node.
+        if (dl_msg->getType() == int(FrameType::DATA))
+        {
+            // -- DATA (Receiver <- Sender) || I am the Receiver
+        }
+        else
+        {
+            // -- ACK / NACK (Sender <- Receiver) || I am the Sender
+        }
+    }
+    else
+    {
+        // - Message from coordinator or from myself
+        if (msg->isSelfMessage())
+        {
+            // -- Message from myself (timeout)
+            auto it = std::find(timeout_messages.begin(), timeout_messages.end(), msg);
+            if (it == timeout_messages.end()) // this should n't happen
+                throw std::runtime_error("ERR:: Failed to find the timeout message");
 
-    //             // schedule message send
-    //             sendMessage(lines[i], frame_num); // first window
+            int index = current_frame + std::distance(timeout_messages.begin(), it);
 
-    //             send_frame_num++;
-    //         }
-    //     }
-    // }
+            EV << "Timeout for frame: " << index << endl;
+            // Send the message again and set new timeout
+            // scheduleAt(simTime() + (par_PT * (next_frame_num + 1)) + par_TO, timeout_msg);
+
+            return;
+        }
+        else
+        {
+            // -- Message from coordinator
+            // --- Read the input file
+            if (getIndex() == 0)
+            {
+                readInputFile("input0.txt");
+            }
+            else
+            {
+                readInputFile("input1.txt");
+            }
+
+            // --- Schedule (first window) frames
+            for (int i = 0; i < window_size && i < lines.size(); i++)
+            {
+
+                std::string error_code = lines[i].substr(0, 4);
+                // 1. Upon reading each line in the sender (before my PT)
+                logLineRead(i, error_code);
+
+                // Set Message Timout (After my PT and before Transmission)
+                cMessage *timeout_msg = new cMessage("TIME_OUT");
+                timeout_messages[i] = (timeout_msg); // each timeout message is store in i's pos (to cencel it in future)
+                // timeout = simTime + processingTime (of all prev messages - including me) + timeout timer
+                scheduleAt(simTime() + ((i + 1) * par_PT) + par_TO, timeout_msg);
+
+                // schedule message send
+                sendMessage(lines[i], next_frame_num); // first window
+                next_frame_num++;
+            }
+        }
+    }
 }
+
+// =====================================================
+// ==================== Input ==========================
+// =====================================================
 
 void Node::readInputFile(std::string file_path)
 {
@@ -218,6 +243,22 @@ bool Node::checkCRC(std::string framed_payload, uint8_t trailer)
 // ======================= Output ======================
 // =====================================================
 
+void Node::logLineRead(int frame_num, std::string error_code)
+{
+    omnetpp::SimTime t = simTime() + frame_num * par_PT;
+    logIt("At time [" + t.str() + "], Node[" + std::to_string(getIndex()) + "] , Introducing channel error with code =[" + error_code + "] .");
+}
+void Node::logSendData(omnetpp::SimTime time, DataLinkMessage_Base *msg, int modified_bit = -1, std::string loss = "No", int duplicate_ver = 0, int delay_interval = 0)
+{
+    logIt("At time [" + time.str() + "], Node[" + std::to_string(getIndex()) + "] [sent] frame with seq_num=[" + std::to_string(msg->getHeader()) + "] and payload=[" + msg->getPayload() + "] and trailer=[" + std::bitset<8>(msg->getTrailer()).to_string() + "] , Modified [" + std::to_string(modified_bit) + "] , Lost [" + (loss) + "], Duplicate [" + std::to_string(duplicate_ver) + "], Delay [" + std::to_string(delay_interval) + "].");
+}
+void Node::logTimeOut(int index_in_window)
+{
+    logIt("Time out event at time [" + simTime().str() + "], at Node[" + std::to_string(getIndex()) + "] for frame with seq_num=[" + std::to_string(index_in_window + current_frame % sequence_number) + "]");
+}
+void Node::logSendControl() {}
+void Node::logReceiveData() {}
+
 void Node::logIt(std::string line)
 {
     // log to console
@@ -238,13 +279,14 @@ void Node::sendMessage(std::string line, int frame_num)
     // Get message data & errors
     std::string error_code = lines[frame_num].substr(0, 4);
     std::string msg_data = lines[frame_num].substr(5);
+    std::string framed_message = frameTheMessage(msg_data);
     // create a new DataLinkMessage
     DataLinkMessage_Base *dl_message = new DataLinkMessage_Base();
-    dl_message->setHeader(frame_num);
-    dl_message->setTrailer(calcCRC(frameTheMessage(msg_data))); // crc
+    dl_message->setHeader(frame_num % sequence_number);
+    dl_message->setTrailer(calcCRC(framed_message)); // crc
     dl_message->setType(int(FrameType::DATA));
 
-    // Errors
+    // Errors_flags
     bool modification = false, loss = false, duplication = false, delay = false;
     if (error_code[0] == '1')
         modification = true;
@@ -254,15 +296,77 @@ void Node::sendMessage(std::string line, int frame_num)
         duplication = true;
     if (error_code[3] == '1')
         delay = true;
+    // Erorrs Params
+    int modified_bit = -1;
+    int duplicate_ver = 0;
+    double delay_interval = 0;
+    std::string loss_str = "No";
 
-    // 2. Before transmission of any data frame (even if the message will be lost later)
-    logIt("At time [18], Node[" + std::to_string(getIndex()) + "] [sent] frame with seq_num=[" + std::to_string(frame_num) + "] and payload=[$8_I hope$] and trailer=[00010001] , Modified [13] , Lost [" + (loss ? "Yes" : "No") + "], Duplicate [0], Delay [0].");
+    if (modification)
+    {
+        // Each char is byte, each byte is 8 bits
+        modified_bit = int(uniform(0, framed_message.size() * 8));
+        // toggle 1 bit in the framed_message
+        char selected_char = framed_message[modified_bit / 8];
+        std::bitset<8> bits(selected_char);
+        bits[modified_bit % 8] = !bits[modified_bit % 8];
+        selected_char = static_cast<char>(bits.to_ulong());
+        framed_message[modified_bit / 8] = selected_char;
+    }
+    if (loss)
+        loss_str = "Yes";
+    if (delay)
+        delay_interval = par_ED;
 
+    double time = (frame_num + 1) * par_PT + par_TD;
+
+    // i send this message after i finished my PT
     // Send the message
     // - Case no error
-    if (!modification && !loss && !duplication && !delay)
+    if (error_code == "0000") // No Error
     {
-        dl_message->setPayload(frameTheMessage(msg_data).c_str());
-        // TODO: Send the message
+        dl_message->setPayload(framed_message.c_str());
+        // log Data transmission
+        omnetpp::SimTime time = simTime() + (frame_num + 1) * par_PT + par_TD;
+        logSendData(time, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
+        // Send the message
+        sendDelayed(dl_message, time, "port$o");
+    }
+    else if (error_code == "0001") // Delay
+    {
+        dl_message->setPayload(framed_message.c_str());
+        // log Data transmission
+        omnetpp::SimTime time = simTime() + (frame_num + 1) * par_PT + par_TD + par_ED;
+        logSendData(time, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
+        // Send the message
+        sendDelayed(dl_message, time, "port$o");
+    }
+    else if (error_code == "0010") // Duplication
+    {
+        dl_message->setPayload(framed_message.c_str());
+        // log Data transmission
+        omnetpp::SimTime time = simTime() + (frame_num + 1) * par_PT + par_TD + par_DD;
+        duplicate_ver++;
+        logSendData(time, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
+        duplicate_ver++;
+        logSendData(time + 0.1, dl_message, modified_bit, loss_str, duplicate_ver, delay_interval);
+        // Send the message
+        DataLinkMessage_Base *dl_message2 = dl_message->dup(); // duplicate the message
+        sendDelayed(dl_message, time, "port$o");
+        sendDelayed(dl_message2, time + 0.1, "port$o");
+    }
+    else if (error_code == "0011") // Delay and Duplication
+    {
+        dl_message->setPayload(framed_message.c_str());
+        // log Data transmission
+        omnetpp::SimTime time = simTime() + (frame_num + 1) * par_PT + par_ED;
+        duplicate_ver++;
+        logSendData(time, dl_message, modified_bit, "No", duplicate_ver, par_ED);
+        duplicate_ver++;
+        logSendData(time + 0.1, dl_message, modified_bit, "No", duplicate_ver, par_ED);
+        // Send the message
+        DataLinkMessage_Base *dl_message2 = dl_message->dup(); // duplicate the message
+        sendDelayed(dl_message, time, "port$o");
+        sendDelayed(dl_message2, time + 0.1, "port$o");
     }
 }
