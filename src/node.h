@@ -32,9 +32,9 @@ enum class FrameType
 
 enum class AlertType
 {
-    PRINT,         // 0
-    TIME_OUT,      // 1
-    PRINT_AND_NEXT // - TODO: Print and send the next message
+    PRINT,    // 0
+    TIME_OUT, // 1
+    READ_NEXT // 2 - Read and send the next message
 };
 
 /**
@@ -44,15 +44,24 @@ class Node : public cSimpleModule
 {
 private:
     std::vector<std::string> lines;                 // vector of all lines
-    int window_size;                                // window size
-    int sequence_number;                            // sequence number
+    int window_size;                                // [Config] window size
+    int sequence_number;                            // [Config] sequence number
     std::vector<InNodeMsg_Base *> timeout_messages; // [window_size] TimeOut messages (in case ACK - cancel it | else send it again)
     std::vector<bool> buffer;                       // [sequence number] buffer
     std::ofstream output_file;                      // output file
-    int next_frame_num;                             // in case of sender: this is the next frame num to send
-                                                    // in case of receiver: this is the next seq_num to expect
-    int current_frame;                              // Sender buffer start index
 
+    int base_seq_num; // [0, sequence_number[
+                      // Sender: buffer start index
+                      // Receiver: buffer start index
+
+    int next_frame_num; // Range?
+                        // in case of sender: this is the next frame num to send
+                        // in case of receiver: this is the next seq_num to expect
+
+    int current_frame; // Range?
+                       // Sender buffer start index
+
+    // Parameters
     double par_TO; // timeout
     // in the sender
     double par_PT; // processing
@@ -60,6 +69,7 @@ private:
     // In the connection
     double par_ED; // delay error
     double par_TD; // transmission delay
+
     // ========== Methods
     void readInputFile(std::string file_path);
     // ================== Framing (Tested ")
@@ -77,10 +87,6 @@ private:
     void logReceiveData();
     // ================== Communication
     void sendMessage(std::string line, int frame_num, double time_delay = -1);
-    // void sendFrame(FrameType frame_type, std::string payload);
-    // void sendNACK(std::string payload);
-    // void sendACK(std::string payload);
-    // void scheduleTimeout(FrameType frame_type, std::string payload);
 
 protected:
     virtual void initialize();

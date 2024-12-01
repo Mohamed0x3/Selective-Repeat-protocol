@@ -13,11 +13,11 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 //
 
-#include "node.h"
 #include <fstream> // For reading from file
 #include <bitset>  // For binary level operations like CRC
 #include <algorithm>
-#include "DataLinkMessage_m.h" // For DL_Message
+#include "node.h"
+#include "DataLinkMessage_m.h"
 
 Define_Module(Node);
 
@@ -95,7 +95,7 @@ void Node::handleMessage(cMessage *msg)
                 }
                 else
                 {
-                    // another frame then NACK
+                    // another frame, then NACK
                     logSendControl("NACK", next_frame_num, false); // TODO: handle lost here
 
                     DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
@@ -104,20 +104,7 @@ void Node::handleMessage(cMessage *msg)
                     sendDelayed(ack_msg, par_PT + par_TD, "port$o");
                 }
             }
-            // Else no reply "NACKs are sent for errored (but in order messages only)."
-            else
-            {
-                if (dl_msg->getHeader() == next_frame_num)
-                {
-                    // another frame then NACK
-                    logSendControl("NACK", next_frame_num, false); // TODO: handle lost here
-
-                    DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
-                    ack_msg->setType(int(FrameType::NACK));
-                    ack_msg->setHeader(next_frame_num);
-                    sendDelayed(ack_msg, par_PT + par_TD, "port$o");
-                }
-            }
+            // Else no reply "Slient"
         }
         else
         {
@@ -146,7 +133,20 @@ void Node::handleMessage(cMessage *msg)
                     throw std::runtime_error("ERR:: Message header is wrong!");
                 // send same frame again
 
-                EV << "Got NACK on seq_num=" << seq_num << std::endl;
+                if (timeout_messages[seq_num] != nullptr) // useless condition (always exist)
+                    cancelAndDelete(timeout_messages[seq_num]);
+                timeout_messages[seq_num] = nullptr;
+
+                // Send the frame again and set new timeout
+                std::string line = lines[current_frame + seq_num];
+                for (int i = 0; i < 4; i++)
+                    line[i] = '0';
+                sendMessage(line, seq_num, par_PT); // Send the correct message
+
+                InNodeMsg_Base *alert_msg = new InNodeMsg_Base();
+                alert_msg->setType(int(AlertType::TIME_OUT));
+                alert_msg->setStr_data(std::to_string(seq_num).c_str());
+                scheduleAt(simTime() + par_TO, alert_msg);
             }
         }
     }
