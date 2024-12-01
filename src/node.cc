@@ -27,8 +27,11 @@ Define_Module(Node);
 void Node::initialize()
 {
     // Parameters
-    window_size = getParentModule()->par("WS").intValue();
-    sequence_number = getParentModule()->par("SN").intValue();
+    window_size = 4;
+    sequence_number = 7;
+    // TODO: fix this error
+    // window_size = getParentModule()->par("WS").intValue();
+    // sequence_number = getParentModule()->par("SN").intValue();
 
     // Variabales
     int next_frame_num = 0; // Receiver expect this as next frame
@@ -44,65 +47,65 @@ void Node::initialize()
 
 void Node::handleMessage(cMessage *msg)
 {
-    // TODO - Generated method body
-    // Check if the message is from the coordinator
-    DataLinkMessage_Base *dl_msg = dynamic_cast<DataLinkMessage_Base *>(msg);
+    // // TODO - Generated method body
+    // // Check if the message is from the coordinator
+    // DataLinkMessage_Base *dl_msg = dynamic_cast<DataLinkMessage_Base *>(msg);
 
-    if (dl_msg)
-    {
-        // - message from the other node.
-        return;
-    }
-    else
-    {
-        // - Message from coordinator or from myself
-        if (msg->isSelfMessage())
-        {
-            // -- Message from myself (timeout)
-            int index = 0;
-            while (timeout_messages[index] != msg)
-                index++;
-            // Send the message again and send new timeout
-            scheduleAt(simTime() + (getParentModule()->par("PT").doubleValue() * (next_frame_num + 1)) + getParentModule()->par("TO").doubleValue(), timeout_msg);
-            return;
-        }
-        else
-        {
-            // -- Message from coordinator
-            // --- Read the input file
-            if (getIndex() == 0)
-            {
-                EV << "node 1 was here" << std::endl;
-                readInputFile("input0.txt");
-            }
-            else
-            {
-                EV << "node 1 was here" << std::endl;
-                readInputFile("input1.txt");
-            }
-            // --- Schedule first WS frames
-            for (int i = 0; i < window_size && i < lines.size(); i++)
-            {
+    // if (dl_msg)
+    // {
+    //     // - message from the other node.
+    //     return;
+    // }
+    // else
+    // {
+    //     // - Message from coordinator or from myself
+    //     if (msg->isSelfMessage())
+    //     {
+    //         // -- Message from myself (timeout)
+    //         int index = 0;
+    //         while (timeout_messages[index] != msg)
+    //             index++;
+    //         // Send the message again and send new timeout
+    //         scheduleAt(simTime() + (getParentModule()->par("PT").doubleValue() * (next_frame_num + 1)) + getParentModule()->par("TO").doubleValue(), timeout_msg);
+    //         return;
+    //     }
+    //     else
+    //     {
+    //         // -- Message from coordinator
+    //         // --- Read the input file
+    //         if (getIndex() == 0)
+    //         {
+    //             EV << "node 1 was here" << std::endl;
+    //             readInputFile("input0.txt");
+    //         }
+    //         else
+    //         {
+    //             EV << "node 1 was here" << std::endl;
+    //             readInputFile("input1.txt");
+    //         }
+    //         // --- Schedule first WS frames
+    //         for (int i = 0; i < window_size && i < lines.size(); i++)
+    //         {
 
-                std::string error_code = lines[i].substr(0, 4);
-                // 1. Upon reading each line in the sender
-                logIt("At time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] , Introducing channel error with code =[" + error_code + "] .");
+    //             std::string error_code = lines[i].substr(0, 4);
+    //             // 1. Upon reading each line in the sender
+    //             logIt("At time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] , Introducing channel error with code =[" + error_code + "] .");
 
-                // Set Message Timout
-                cMessage *timeout_msg = new cMessage("TIME_OUT");
-                timeout_messages.push_back(timeout_msg); // each timeout message is store in i's pos (to cencel it in future)
-                // timeout = simTime + processingTime (of all prev messages) + timeout timer
-                scheduleAt(simTime() + (getParentModule()->par("PT").doubleValue() * (i + 1)) + getParentModule()->par("TO").doubleValue(), timeout_msg);
-                // Set ack buffer
-                buffer.push_back(false); // when receive ack will update it
+    //             // Set Message Timout
+    //             cMessage *timeout_msg = new cMessage("TIME_OUT");
+    //             timeout_messages.push_back(timeout_msg); // each timeout message is store in i's pos (to cencel it in future)
+    //             // timeout = simTime + processingTime (of all prev messages) + timeout timer
+    //             scheduleAt(simTime() + (getParentModule()->par("PT").doubleValue() * (i + 1)) + getParentModule()->par("TO").doubleValue(), timeout_msg);
+    //             // Set ack buffer
+    //             buffer.push_back(false); // when receive ack will update it
 
-                // schedule message send
-                sendMessage(lines[i], frame_num); // first window
+    //             // schedule message send
+    //             sendMessage(lines[i], frame_num); // first window
 
-                send_frame_num++;
-            }
-        }
-    }
+    //             send_frame_num++;
+    //         }
+    //     }
+    // }
 }
 
 void Node::readInputFile(std::string file_path)
@@ -233,8 +236,8 @@ void Node::logIt(std::string line)
 void Node::sendMessage(std::string line, int frame_num)
 {
     // Get message data & errors
-    std::string error_code = lines[i].substr(0, 4);
-    std::string msg_data = lines[i].substr(5);
+    std::string error_code = lines[frame_num].substr(0, 4);
+    std::string msg_data = lines[frame_num].substr(5);
     // create a new DataLinkMessage
     DataLinkMessage_Base *dl_message = new DataLinkMessage_Base();
     dl_message->setHeader(frame_num);
@@ -253,13 +256,13 @@ void Node::sendMessage(std::string line, int frame_num)
         delay = true;
 
     // 2. Before transmission of any data frame (even if the message will be lost later)
-    logIt("At time [18], Node[" + to_string(getIndex()) + "] [sent] frame with seq_num=[" + to_string(frame_num) + "] and payload=[$8_I hope$] and trailer=[00010001] , Modified [13] , Lost [" + (loss ? "Yes" : "No") + "], Duplicate [0], Delay [0].");
+    logIt("At time [18], Node[" + std::to_string(getIndex()) + "] [sent] frame with seq_num=[" + std::to_string(frame_num) + "] and payload=[$8_I hope$] and trailer=[00010001] , Modified [13] , Lost [" + (loss ? "Yes" : "No") + "], Duplicate [0], Delay [0].");
 
     // Send the message
     // - Case no error
     if (!modification && !loss && !duplication && !delay)
     {
-        dl_message->setPayload(frameTheMessage(msg_data));
-        send(dl_message, "toCoordinator");
+        dl_message->setPayload(frameTheMessage(msg_data).c_str());
+        // TODO: Send the message
     }
 }

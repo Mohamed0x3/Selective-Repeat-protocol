@@ -55,7 +55,7 @@ private:
     // ================== Output
     void logIt(std::string line);
     // ================== Communication
-    void sendMessage(std::string payload);
+    void sendMessage(std::string line, int frame_num);
     // void sendFrame(FrameType frame_type, std::string payload);
     // void sendNACK(std::string payload);
     // void sendACK(std::string payload);
