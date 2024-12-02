@@ -412,15 +412,16 @@ void Node::readAndSendNextMessage()
 
     // Log reading line (1)
     logLineRead(curr_seq_num, error_code);
-    // Alert me after the processing time to read next line
-    InNodeMsg_Base *alert_msg2 = new InNodeMsg_Base();
-    alert_msg2->setType(int(AlertType::READ_NEXT));
-    scheduleAt(simTime() + par_PT, alert_msg2);
 
     // => Now time is (t + PT)
 
     // schedule message send
     sendMessage(lines[line_index].c_str(), curr_seq_num);
+
+    // Alert me after the processing time to read next line
+    InNodeMsg_Base *alert_msg2 = new InNodeMsg_Base();
+    alert_msg2->setType(int(AlertType::READ_NEXT));
+    scheduleAt(simTime() + par_PT, alert_msg2);
 
     // Set Message Timout (After my PT and before Transmission)
     InNodeMsg_Base *timeout_msg = new InNodeMsg_Base();
