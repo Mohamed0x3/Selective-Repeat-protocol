@@ -1,0 +1,5 @@
+At time [10], Node[1] , Introducing channel error with code =[0000] .
+At time [10.5], Node[1] [sent] frame with seq_num=[0] and payload=[$The violin, sometimes known as a fiddle$] and trailer=[00111010] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+Uploading payload=[The violin, sometimes known as a fiddle] and seq_num =[0] to the network layer
+At time[12], Node[0] Sending [ACK] with number [1] , loss [No ]
+Time out event at time [20.5], at Node[1] for frame with seq_num=[0]

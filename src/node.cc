@@ -92,7 +92,7 @@ void Node::handleMessage(cMessage *msg)
         InNodeMsg_Base *alert_msg = dynamic_cast<InNodeMsg_Base *>(msg);
         if (alert_msg->getType() == int(AlertType::TIME_OUT))
         {
-            // --- Message from myself (timeout)
+            // Message from myself (timeout)
             int seq_num = std::stoi(alert_msg->getStr_data());
             if (seq_num >= sequence_number) // this shouldn't happen
                 throw std::runtime_error("ERR:: Failed to cast the timeout message");
@@ -111,6 +111,7 @@ void Node::handleMessage(cMessage *msg)
             InNodeMsg_Base *alert_msg2 = new InNodeMsg_Base();
             alert_msg2->setType(int(AlertType::TIME_OUT));
             alert_msg2->setStr_data(std::to_string(seq_num).c_str());
+            timeout_messages[seq_num] = alert_msg2;                      // each timeout message is stored in i's pos (to cencel it in future)
             scheduleAt(simTime() + par_PT + 0.001 + par_TO, alert_msg2); // set a new timer
         }
         else if (alert_msg->getType() == int(AlertType::PRINT))
@@ -131,17 +132,19 @@ void Node::handleMessage(cMessage *msg)
         {
             if (checkCRC(dl_msg->getPayload(), dl_msg->getTrailer()))
             {
+                // TODO: Check this area again
                 // correct data
-                buffer_data[dl_msg->getHeader()] = deframeTheMessage(dl_msg->getPayload());
-                while (buffer[base_seq_num]) // Upload inorder
-                {
-                    logReceiveData(buffer_data[base_seq_num].c_str(), base_seq_num);
-                    base_seq_num++;
-                }
                 buffer[dl_msg->getHeader()] = true; // mark it as received correct
+                buffer_data[dl_msg->getHeader()] = deframeTheMessage(dl_msg->getPayload());
+                int new_base_seq = base_seq_num;
+                while (buffer[new_base_seq]) // Upload inorder
+                {
+                    logReceiveData(buffer_data[new_base_seq].c_str(), new_base_seq);
+                    new_base_seq++;
+                }
                 if (dl_msg->getHeader() == base_seq_num)
                 {
-                    // Update the frame that i expect then ACK (Move tthe window)
+                    // Update the frame that i expect then ACK (Move the window)
                     while (buffer[base_seq_num])
                     {
                         buffer[base_seq_num] = false;
@@ -192,11 +195,16 @@ void Node::handleMessage(cMessage *msg)
                     throw std::runtime_error("ERR:: Message header is wrong!");
 
                 // Accumelat ACK
-                for (int i = curr_seq_num; i < next_seq_num; i++)
+                for (int i = curr_seq_num; i <= next_seq_num; i++)
                 {
+                    EV << "I should cancel and delete timeout at " << i << endl;
                     // cancel and delete all prev messages timeout
                     if (timeout_messages[i] != nullptr) // useless condition (always exist!)
+                    {
+                        EV << "I will remove timeout at " << i << endl;
                         cancelAndDelete(timeout_messages[i]);
+                        EV << "I have just removed timeout at " << i << endl;
+                    }
                     timeout_messages[i] = nullptr;
                 }
                 base_seq_num = next_seq_num;
@@ -225,6 +233,7 @@ void Node::handleMessage(cMessage *msg)
                 InNodeMsg_Base *alert_msg = new InNodeMsg_Base();
                 alert_msg->setType(int(AlertType::TIME_OUT));
                 alert_msg->setStr_data(std::to_string(seq_num).c_str());
+                timeout_messages[seq_num] = alert_msg;
                 scheduleAt(simTime() + par_PT + 0.01 + par_TO, alert_msg);
             }
         }
