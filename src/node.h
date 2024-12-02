@@ -43,32 +43,37 @@ enum class AlertType
 class Node : public cSimpleModule
 {
 private:
-    std::vector<std::string> lines;                 // vector of all lines
-    int window_size;                                // [Config] window size
-    int sequence_number;                            // [Config] sequence number
-    std::vector<InNodeMsg_Base *> timeout_messages; // [window_size] TimeOut messages (in case ACK - cancel it | else send it again)
+    std::vector<InNodeMsg_Base *> timeout_messages; // [sequence_number] TimeOut messages (in case ACK - cancel it | else send it again)
+    std::vector<std::string> buffer_data;           // [sequence number] buffer
     std::vector<bool> buffer;                       // [sequence number] buffer
     std::ofstream output_file;                      // output file
 
     int base_seq_num; // [0, sequence_number[
-                      // Sender: buffer start index
-                      // Receiver: buffer start index
-
-    int next_frame_num; // Range?
-                        // in case of sender: this is the next frame num to send
-                        // in case of receiver: this is the next seq_num to expect
-
-    int current_frame; // Range?
-                       // Sender buffer start index
+                      // Sender: buffer start index (expected ACK)
+                      // Receiver: buffer start index (expected frame)
+    int curr_seq_num; // [0, sequence_number[ => (curr_seq_num - base_seq_num) < window_size
+                      // Sender: next frame to send
 
     // Parameters
-    double par_TO; // timeout
-    // in the sender
-    double par_PT; // processing
-    double par_DD; // duplication error
-    // In the connection
-    double par_ED; // delay error
-    double par_TD; // transmission delay
+    // == Node
+    int window_size;     // [Config] window size
+    int sequence_number; // [Config] sequence number
+    double par_TO;       // timeout
+
+    // == Channel
+    double
+        // in the sender
+        par_PT, // processing
+        par_DD, // duplication error
+
+        // In the connection
+        par_ED, // delay error
+        par_TD, // transmission delay
+        par_LP; // loss probabilty for ACK/NACK
+
+    // Simulation
+    std::vector<std::string> lines; // vector of all lines
+    int line_index;                 // index of the line
 
     // ========== Methods
     void readInputFile(std::string file_path);
@@ -84,9 +89,10 @@ private:
     void logSendData(omnetpp::SimTime time, DataLinkMessage_Base *msg, int modified_bit, std::string loss, int duplicate_ver, int delay_interval);
     void logTimeOut(int index_in_window);
     void logSendControl(std::string contorl, int seq_num, bool loss);
-    void logReceiveData();
+    void logReceiveData(std::string data, int seq_num);
     // ================== Communication
-    void sendMessage(std::string line, int frame_num, double time_delay = -1);
+    void readAndSendNextMessage();
+    void sendMessage(std::string line, int seq_num, bool again = false);
 
 protected:
     virtual void initialize();
