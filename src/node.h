@@ -77,6 +77,7 @@ private:
 
     // ========== Methods
     void readInputFile(std::string file_path);
+    bool isWindowFull();
     // ================== Framing (Tested ")
     std::string frameTheMessage(std::string payload);
     std::string deframeTheMessage(std::string framed_payload);
