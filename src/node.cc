@@ -27,27 +27,13 @@ Define_Module(Node);
 
 void Node::initialize()
 {
-    // TODO: fix reading parameters error
-    // window_size = getParentModule()->par("WS").intValue();
-    // sequence_number = getParentModule()->par("SN").intValue();
-
-    // Parameters
-    window_size = 4;
-    sequence_number = 7;
-    par_TO = 10;
-    par_PT = 0.5;
-    par_TD = 1;
-    par_ED = 4;
-    par_DD = 0.1;
-    par_LP = 0;
-
     // Variables
     base_seq_num = 0;
     curr_seq_num = 0;
 
-    buffer.resize(sequence_number, false);
-    buffer_data.resize(sequence_number, "");
-    timeout_messages.resize(sequence_number, nullptr);
+    buffer.resize(par("SN").intValue(), false);
+    buffer_data.resize(par("SN").intValue(), "");
+    timeout_messages.resize(par("SN").intValue(), nullptr);
 
     // Simulation
     line_index = 0;
@@ -97,7 +83,7 @@ void Node::handleMessage(cMessage *msg)
 
             // Message from myself (timeout)
             int seq_num = std::stoi(alert_msg->getStr_data());
-            if (seq_num >= sequence_number) // this shouldn't happen
+            if (seq_num >= par("SN").intValue()) // this shouldn't happen
                 throw std::runtime_error("ERR:: Failed to cast the timeout message");
 
             logTimeOut(seq_num);
@@ -118,7 +104,7 @@ void Node::handleMessage(cMessage *msg)
             alert_msg2->setStr_data(std::to_string(seq_num).c_str());
             timeout_messages[seq_num] = alert_msg2; // each timeout message is stored in i's pos (to cencel it in future)
             // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "], timeout is set to seq_num=[" + std::to_string(std::stoi(alert_msg->getStr_data())) + "] again");
-            scheduleAt(simTime() + par_PT + 0.001 + par_TO, alert_msg2); // set a new timer
+            scheduleAt(simTime() + par("PT").doubleValue() + 0.001 + par("TO").doubleValue(), alert_msg2); // set a new timer
         }
         else if (alert_msg->getType() == int(AlertType::PRINT))
         {
@@ -143,9 +129,9 @@ void Node::handleMessage(cMessage *msg)
             if (checkCRC(dl_msg->getPayload(), dl_msg->getTrailer()))
             {
                 bool valid_case = false;
-                for (int i = 0; i < window_size; i++)
+                for (int i = 0; i < par("WS").intValue(); i++)
                 {
-                    if (dl_msg->getHeader() == (base_seq_num + i) % sequence_number)
+                    if (dl_msg->getHeader() == (base_seq_num + i) % par("SN").intValue())
                         valid_case = true;
                 }
                 // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] got correct data with seq_num=[" + std::to_string(dl_msg->getHeader()) + "]");
@@ -159,7 +145,7 @@ void Node::handleMessage(cMessage *msg)
                 while (buffer[new_base_seq]) // Upload inorder
                 {
                     logReceiveData(buffer_data[new_base_seq].c_str(), new_base_seq);
-                    new_base_seq = (new_base_seq + 1) % sequence_number;
+                    new_base_seq = (new_base_seq + 1) % par("SN").intValue();
                     //                    new_base_seq++;
                 }
                 if (dl_msg->getHeader() == base_seq_num)
@@ -168,10 +154,10 @@ void Node::handleMessage(cMessage *msg)
                     while (buffer[base_seq_num])
                     {
                         buffer[base_seq_num] = false;
-                        base_seq_num = (base_seq_num + 1) % sequence_number;
+                        base_seq_num = (base_seq_num + 1) % par("SN").intValue();
                     }
                     bool lost = false;
-                    if (uniform(0, 1) < par_LP)
+                    if (uniform(0, 1) < par("LP").doubleValue())
                     {
                         lost = true;
                     }
@@ -182,13 +168,13 @@ void Node::handleMessage(cMessage *msg)
                         DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
                         ack_msg->setType(int(FrameType::ACK));
                         ack_msg->setHeader(base_seq_num);
-                        sendDelayed(ack_msg, par_PT + par_TD, "port$o");
+                        sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
                     }
                 }
                 else
                 {
                     bool lost = false;
-                    if (uniform(0, 1) < par_LP)
+                    if (uniform(0, 1) < par("LP").doubleValue())
                     {
                         lost = true;
                     }
@@ -200,7 +186,7 @@ void Node::handleMessage(cMessage *msg)
                         DataLinkMessage_Base *nack_msg = new DataLinkMessage_Base();
                         nack_msg->setType(int(FrameType::NACK));
                         nack_msg->setHeader(base_seq_num);
-                        sendDelayed(nack_msg, par_PT + par_TD, "port$o");
+                        sendDelayed(nack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
                     }
                 }
             }
@@ -214,20 +200,24 @@ void Node::handleMessage(cMessage *msg)
             {
                 // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] with curr_seq_num=[" + std::to_string(curr_seq_num) + "] and base_seq_num=[" + std::to_string(base_seq_num) + "] got ack asking for seq_num=[" + std::to_string(dl_msg->getHeader()) + "]");
 
-                int next_seq_num = dl_msg->getHeader(); // next seq_num
-                if (next_seq_num >= sequence_number)    // this shouldn't happen
+                int next_seq_num = dl_msg->getHeader();   // next seq_num
+                if (next_seq_num >= par("SN").intValue()) // this shouldn't happen
                     throw std::runtime_error("ERR:: Message header is wrong!");
 
                 // Accumelat ACK
-                for (int i = base_seq_num; i < next_seq_num; i++)
+                for (int i = 0; i < par("WS").intValue(); i++)
                 {
+                    int index = (base_seq_num + i) % par("SN").intValue();
+                    if (index == next_seq_num)
+                        break;
                     // cancel and delete all prev messages timeout
-                    if (timeout_messages[i] != nullptr) // useless condition (always exist!)
+                    if (timeout_messages[index] != nullptr) // useless condition (always exist!)
                     {
                         // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] is stoping timeout of  seq_num=[" + std::to_string(i) + "]");
-                        cancelAndDelete(timeout_messages[i]);
+                        cancelAndDelete(timeout_messages[index]);
                     }
-                    timeout_messages[i] = nullptr;
+                    timeout_messages[index] = nullptr;
+                    buffer_data[index] = "";
                 }
                 base_seq_num = next_seq_num;
                 // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] is now with base_seq_num=[" + std::to_string(base_seq_num) + "]");
@@ -238,8 +228,8 @@ void Node::handleMessage(cMessage *msg)
             // (Sender <--NACK-- Receiver)
             else
             {
-                int seq_num = dl_msg->getHeader(); // get control message seq_num
-                if (seq_num >= sequence_number)    // this shouldn't happen
+                int seq_num = dl_msg->getHeader();   // get control message seq_num
+                if (seq_num >= par("SN").intValue()) // this shouldn't happen
                     throw std::runtime_error("ERR:: Message header is wrong!");
 
                 // send same frame again
@@ -266,9 +256,9 @@ void Node::handleMessage(cMessage *msg)
                     alert_msg->setType(int(AlertType::TIME_OUT));
                     alert_msg->setStr_data(std::to_string(seq_num).c_str());
                     timeout_messages[seq_num] = alert_msg;
-                    scheduleAt(simTime() + par_PT + 0.01 + par_TO, alert_msg);
+                    scheduleAt(simTime() + par("PT").doubleValue() + 0.01 + par("TO").doubleValue(), alert_msg);
                 }
-                else if (line_index % sequence_number == seq_num)
+                else if (line_index % par("SN").intValue() == seq_num)
                 {
                     // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] is sending new with seq_num=[" + std::to_string(seq_num) + "] (will read and send it)");
 
@@ -419,7 +409,7 @@ void Node::logTimeOut(int seq_num)
 }
 void Node::logSendControl(std::string control, int seq_num, bool loss)
 {
-    omnetpp::SimTime time = simTime() + par_PT;
+    omnetpp::SimTime time = simTime() + par("PT").doubleValue();
     std::string data = "At time[" + time.str() + "], Node[" + std::to_string(getIndex()) + "] Sending [" + control + "] with number [" + std::to_string(seq_num) + "] , loss [" + (loss ? "Yes" : "No") + " ]";
 
     InNodeMsg_Base *message = new InNodeMsg_Base();
@@ -450,9 +440,9 @@ void Node::logIt(std::string line)
 bool Node::isWindowFull()
 {
     // Get current distance between curr_seq and base_seq
-    for (int i = 0; i < window_size; i++)
+    for (int i = 0; i < par("WS").intValue(); i++)
     {
-        if ((base_seq_num + i) % sequence_number == curr_seq_num)
+        if ((base_seq_num + i) % par("SN").intValue() == curr_seq_num)
             return false;
     }
 
@@ -470,7 +460,7 @@ void Node::readAndSendNextMessage()
 
     // Log reading line (1)
     logLineRead(curr_seq_num, error_code);
-    logIt("TEST:: (" + lines[line_index] + ")");
+    // logIt("TEST:: (" + lines[line_index] + ")");
 
     // => Now time is (t + PT)
 
@@ -480,18 +470,18 @@ void Node::readAndSendNextMessage()
     // Alert me after the processing time to read next line
     InNodeMsg_Base *alert_msg2 = new InNodeMsg_Base();
     alert_msg2->setType(int(AlertType::READ_NEXT));
-    scheduleAt(simTime() + par_PT, alert_msg2);
+    scheduleAt(simTime() + par("PT").doubleValue(), alert_msg2);
 
     // Set Message Timout (After my PT and before Transmission)
-    // logIt("TEST:: Time [" + (simTime() + par_PT).str() + "], Node[" + std::to_string(getIndex()) + "] Started timeout for seq_num=[" + std::to_string(curr_seq_num) + "]");
+    // logIt("TEST:: Time [" + (simTime() + par("PT").doubleValue()).str() + "], Node[" + std::to_string(getIndex()) + "] Started timeout for seq_num=[" + std::to_string(curr_seq_num) + "]");
     InNodeMsg_Base *timeout_msg = new InNodeMsg_Base();
     timeout_msg->setType(int(AlertType::TIME_OUT));
     timeout_msg->setStr_data(std::to_string(curr_seq_num).c_str()); // current frame seq_number
     timeout_messages[curr_seq_num] = timeout_msg;                   // each timeout message is stored in i's pos (to cencel it in future)
 
-    scheduleAt(simTime() + par_PT + par_TO, timeout_msg);
+    scheduleAt(simTime() + par("PT").doubleValue() + par("TO").doubleValue(), timeout_msg);
 
-    curr_seq_num = (curr_seq_num + 1) % sequence_number;
+    curr_seq_num = (curr_seq_num + 1) % par("SN").intValue();
     line_index++;
 }
 
@@ -543,9 +533,9 @@ void Node::sendMessage(std::string line, int seq_num, bool again)
     if (loss)
         loss_str = "Yes";
     if (delay)
-        delay_interval = par_ED;
+        delay_interval = par("ED").doubleValue();
 
-    omnetpp::SimTime time = par_PT; // time delay before sending msg = Processing Time
+    omnetpp::SimTime time = par("PT").doubleValue(); // time delay before sending msg = Processing Time
     if (again)
         time += 0.001;
     dl_message->setPayload(framed_message.c_str()); // set the payload with the framed message
@@ -556,14 +546,14 @@ void Node::sendMessage(std::string line, int seq_num, bool again)
         // log Data transmission
         logSendData(simTime() + time, dl_message, modified_bit, loss_str, dup_version, delay_interval);
         // Send the message (transmission = TD)
-        sendDelayed(dl_message, time + par_TD, "port$o");
+        sendDelayed(dl_message, time + par("TD").doubleValue(), "port$o");
     }
     else if (error_code.substr(1) == "001") // Delay (x001)
     {
         // log Data transmission
         logSendData(simTime() + time, dl_message, modified_bit, loss_str, dup_version, delay_interval);
         // Send the message (transmission = TD + ED)
-        sendDelayed(dl_message, time + par_TD + par_ED, "port$o");
+        sendDelayed(dl_message, time + par("TD").doubleValue() + par("ED").doubleValue(), "port$o");
     }
     else if (error_code.substr(1) == "010") // Duplication (x010)
     {
@@ -573,14 +563,14 @@ void Node::sendMessage(std::string line, int seq_num, bool again)
         dup_version++;
         logSendData(simTime() + time, dl_message, modified_bit, loss_str, dup_version, delay_interval);
         // Send the message (transmission = TD)
-        sendDelayed(dl_message, time + par_TD, "port$o");
+        sendDelayed(dl_message, time + par("TD").doubleValue(), "port$o");
 
         // log Data transmission
         dup_version++;
-        time += par_DD;
+        time += par("DD").doubleValue();
         logSendData(simTime() + time, dl_message2, modified_bit, loss_str, dup_version, delay_interval);
         // Send the message (transmission = TD)
-        sendDelayed(dl_message2, time + par_TD, "port$o");
+        sendDelayed(dl_message2, time + par("TD").doubleValue(), "port$o");
     }
     else if (error_code.substr(1) == "011") // Delay and Duplication (x011)
     {
@@ -590,21 +580,21 @@ void Node::sendMessage(std::string line, int seq_num, bool again)
         dup_version++;
         logSendData(simTime() + time, dl_message, modified_bit, loss_str, dup_version, delay_interval);
         // Send the message (transmission = TD + ED)
-        sendDelayed(dl_message, time + par_TD + par_ED, "port$o");
+        sendDelayed(dl_message, time + par("TD").doubleValue() + par("ED").doubleValue(), "port$o");
 
         // log Data transmission
         dup_version++;
-        time += par_DD;
+        time += par("DD").doubleValue();
         logSendData(simTime() + time, dl_message2, modified_bit, loss_str, dup_version, delay_interval);
         // Send the message (transmission = TD + ED)
-        sendDelayed(dl_message2, time + par_TD + par_ED, "port$o");
+        sendDelayed(dl_message2, time + par("TD").doubleValue() + par("ED").doubleValue(), "port$o");
     }
     else if (error_code[1] == '1' && error_code[2] == '0') // loss but not duplication (x10x) [modificatoin is already handeled]
     {
         // log Data transmission
         logSendData(simTime() + time, dl_message, modified_bit, loss_str, dup_version, delay_interval);
         // Send the message (transmission = TD)
-        // sendDelayed(dl_message, time + par_TD, "port$o");// sorry bro :(
+        // sendDelayed(dl_message, time + par("TD").doubleValue(), "port$o");// sorry bro :(
     }
     else if (error_code[1] == '1' && error_code[2] == '1') // loss and duplication (x11x) [modificatoin is already handeled]
     {
@@ -614,13 +604,13 @@ void Node::sendMessage(std::string line, int seq_num, bool again)
         dup_version++;
         logSendData(simTime() + time, dl_message, modified_bit, loss_str, dup_version, delay_interval);
         // Send the message (transmission = TD + ED)
-        // sendDelayed(dl_message, time + par_TD + par_ED, "port$o"); // sorry bro :(
+        // sendDelayed(dl_message, time + par("TD").doubleValue() + par("ED").doubleValue(), "port$o"); // sorry bro :(
 
         // log Data transmission
         dup_version++;
-        time += par_DD;
+        time += par("DD").doubleValue();
         logSendData(simTime() + time, dl_message2, modified_bit, loss_str, dup_version, delay_interval);
         // Send the message (transmission = TD + ED)
-        // sendDelayed(dl_message2, time + par_TD + par_ED, "port$o"); // sorry bro :(
+        // sendDelayed(dl_message2, time + par("TD").doubleValue() + par("ED").doubleValue(), "port$o"); // sorry bro :(
     }
 }

@@ -54,23 +54,6 @@ private:
     int curr_seq_num; // [0, sequence_number[ => (curr_seq_num - base_seq_num) < window_size
                       // Sender: next frame to send
 
-    // Parameters
-    // == Node
-    int window_size;     // [Config] window size
-    int sequence_number; // [Config] sequence number
-    double par_TO;       // timeout
-
-    // == Channel
-    double
-        // in the sender
-        par_PT, // processing
-        par_DD, // duplication error
-
-        // In the connection
-        par_ED, // delay error
-        par_TD, // transmission delay
-        par_LP; // loss probabilty for ACK/NACK
-
     // Simulation
     std::vector<std::string> lines; // vector of all lines
     int line_index;                 // index of the line
