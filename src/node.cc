@@ -57,7 +57,6 @@ void Node::handleMessage(cMessage *msg)
     // Message from the coordinator [START]
     if (!dl_msg && !msg->isSelfMessage())
     {
-        // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] is the sender and will read the file now");
         // Read the input file
         if (getIndex() == 0)
         {
@@ -79,7 +78,6 @@ void Node::handleMessage(cMessage *msg)
         InNodeMsg_Base *alert_msg = dynamic_cast<InNodeMsg_Base *>(msg);
         if (alert_msg->getType() == int(AlertType::TIME_OUT))
         {
-            // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] got timeout self-message on seq_num=[" + std::to_string(std::stoi(alert_msg->getStr_data())) + "]");
 
             // Message from myself (timeout)
             int seq_num = std::stoi(alert_msg->getStr_data());
@@ -95,15 +93,13 @@ void Node::handleMessage(cMessage *msg)
                 line[i] = '0'; // Remove errors
 
             // => Now time is (t + PT)
-            // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "], timeout will send seq_num=[" + std::to_string(std::stoi(alert_msg->getStr_data())) + "] again");
 
             sendMessage(line, seq_num, true); // Send the correct message
             // Set timeout
             InNodeMsg_Base *alert_msg2 = new InNodeMsg_Base();
             alert_msg2->setType(int(AlertType::TIME_OUT));
             alert_msg2->setStr_data(std::to_string(seq_num).c_str());
-            timeout_messages[seq_num] = alert_msg2; // each timeout message is stored in i's pos (to cencel it in future)
-            // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "], timeout is set to seq_num=[" + std::to_string(std::stoi(alert_msg->getStr_data())) + "] again");
+            timeout_messages[seq_num] = alert_msg2;                                                        // each timeout message is stored in i's pos (to cencel it in future)
             scheduleAt(simTime() + par("PT").doubleValue() + 0.001 + par("TO").doubleValue(), alert_msg2); // set a new timer
         }
         else if (alert_msg->getType() == int(AlertType::PRINT))
@@ -113,19 +109,16 @@ void Node::handleMessage(cMessage *msg)
         }
         else if (alert_msg->getType() == int(AlertType::READ_NEXT) && line_index < lines.size())
         {
-            // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] will read next line");
             readAndSendNextMessage();
         }
     }
     // Message from the Other Node [DATA / ACK / NACK]
     else if (dl_msg)
     {
-        // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] got message from Node[" + std::to_string((getIndex() + 1) % 2) + "]");
 
         // DATA (Receiver <--Data-- Sender) || I am the Receiver
         if (dl_msg->getType() == int(FrameType::DATA))
         {
-            // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] got data with seq_num=[" + std::to_string(dl_msg->getHeader()) + "] (if correct you will see notification line now..)");
             if (checkCRC(dl_msg->getPayload(), dl_msg->getTrailer()))
             {
                 bool valid_case = false;
@@ -134,7 +127,6 @@ void Node::handleMessage(cMessage *msg)
                     if (dl_msg->getHeader() == (base_seq_num + i) % par("SN").intValue())
                         valid_case = true;
                 }
-                // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] got correct data with seq_num=[" + std::to_string(dl_msg->getHeader()) + "]");
                 // correct data
                 if (valid_case)
                 {
@@ -164,7 +156,6 @@ void Node::handleMessage(cMessage *msg)
                     logSendControl("ACK", base_seq_num, lost);
                     if (!lost)
                     {
-                        // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] will sending ack to get seq_num=[" + std::to_string(base_seq_num) + "]");
                         DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
                         ack_msg->setType(int(FrameType::ACK));
                         ack_msg->setHeader(base_seq_num);
@@ -182,7 +173,6 @@ void Node::handleMessage(cMessage *msg)
                     logSendControl("NACK", base_seq_num, lost);
                     if (!lost)
                     {
-                        // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] got data with seq_num=[" + std::to_string(dl_msg->getHeader()) + "] but it is sending Nack to get seq_num=[" + std::to_string(base_seq_num) + "]");
                         DataLinkMessage_Base *nack_msg = new DataLinkMessage_Base();
                         nack_msg->setType(int(FrameType::NACK));
                         nack_msg->setHeader(base_seq_num);
@@ -198,7 +188,6 @@ void Node::handleMessage(cMessage *msg)
             // (Sender <--ACK-- Receiver)
             if (dl_msg->getType() == int(FrameType::ACK))
             {
-                // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] with curr_seq_num=[" + std::to_string(curr_seq_num) + "] and base_seq_num=[" + std::to_string(base_seq_num) + "] got ack asking for seq_num=[" + std::to_string(dl_msg->getHeader()) + "]");
 
                 int next_seq_num = dl_msg->getHeader();   // next seq_num
                 if (next_seq_num >= par("SN").intValue()) // this shouldn't happen
@@ -213,16 +202,13 @@ void Node::handleMessage(cMessage *msg)
                     // cancel and delete all prev messages timeout
                     if (timeout_messages[index] != nullptr) // useless condition (always exist!)
                     {
-                        // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] is stoping timeout of  seq_num=[" + std::to_string(i) + "]");
                         cancelAndDelete(timeout_messages[index]);
                     }
                     timeout_messages[index] = nullptr;
                     buffer_data[index] = "";
                 }
                 base_seq_num = next_seq_num;
-                // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] is now with base_seq_num=[" + std::to_string(base_seq_num) + "]");
 
-                // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] is going to read and send next message which of curr_seq_num=[" + std::to_string(curr_seq_num) + "] and line_index=[" + std::to_string(line_index) + "]");
                 readAndSendNextMessage();
             }
             // (Sender <--NACK-- Receiver)
@@ -235,7 +221,6 @@ void Node::handleMessage(cMessage *msg)
                 // send same frame again
                 if (timeout_messages[seq_num] != nullptr) // useless condition (always exist)
                 {
-                    // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] stopped timeout of curr_seq_num=[" + std::to_string(seq_num) + "]");
                     cancelAndDelete(timeout_messages[seq_num]);
                 }
                 timeout_messages[seq_num] = nullptr;
@@ -244,7 +229,6 @@ void Node::handleMessage(cMessage *msg)
                 // There is two cases (frame is sent before and we will repeat it / frame is not sent before [prev one was duplicated maybe])
                 if (buffer_data[seq_num] != "")
                 {
-                    // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] is sending sameframe again with seq_num=[" + std::to_string(seq_num) + "]");
 
                     // Get line index
                     std::string line = buffer_data[seq_num];
@@ -260,7 +244,6 @@ void Node::handleMessage(cMessage *msg)
                 }
                 else if (line_index % par("SN").intValue() == seq_num)
                 {
-                    // logIt("TEST:: Time [" + simTime().str() + "], Node[" + std::to_string(getIndex()) + "] is sending new with seq_num=[" + std::to_string(seq_num) + "] (will read and send it)");
 
                     readAndSendNextMessage();
                 }
@@ -460,7 +443,6 @@ void Node::readAndSendNextMessage()
 
     // Log reading line (1)
     logLineRead(curr_seq_num, error_code);
-    // logIt("TEST:: (" + lines[line_index] + ")");
 
     // => Now time is (t + PT)
 
@@ -473,7 +455,6 @@ void Node::readAndSendNextMessage()
     scheduleAt(simTime() + par("PT").doubleValue(), alert_msg2);
 
     // Set Message Timout (After my PT and before Transmission)
-    // logIt("TEST:: Time [" + (simTime() + par("PT").doubleValue()).str() + "], Node[" + std::to_string(getIndex()) + "] Started timeout for seq_num=[" + std::to_string(curr_seq_num) + "]");
     InNodeMsg_Base *timeout_msg = new InNodeMsg_Base();
     timeout_msg->setType(int(AlertType::TIME_OUT));
     timeout_msg->setStr_data(std::to_string(curr_seq_num).c_str()); // current frame seq_number
