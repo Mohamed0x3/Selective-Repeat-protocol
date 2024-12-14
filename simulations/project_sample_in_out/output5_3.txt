@@ -1,0 +1,55 @@
+At time [3], Node[0] , Introducing channel error with code =[0010] .
+At time [3.5], Node[0] [sent] frame with seq_num=[0] and payload=[$/$An aurora, also known as the polar lights/$ or aurora polaris,$] and trailer=[10001100] , Modified [-1] , Lost [No], Duplicate [1], Delay [0].
+At time [3.5], Node[0] , Introducing channel error with code =[0000] .
+At time [3.6], Node[0] [sent] frame with seq_num=[0] and payload=[$/$An aurora, also known as the polar lights/$ or aurora polaris,$] and trailer=[10001100] , Modified [-1] , Lost [No], Duplicate [2], Delay [0].
+At time [4], Node[0] [sent] frame with seq_num=[1] and payload=[$is a natural light display in Earth's sky,$] and trailer=[11101101] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [4], Node[0] , Introducing channel error with code =[0010] .
+Uploading payload=[$An aurora, also known as the polar lights$ or aurora polaris,] and seq_num =[0] to the network layer
+At time [4.5], Node[0] [sent] frame with seq_num=[2] and payload=[$predominantly seen in high-latitude regions$] and trailer=[00100110] , Modified [-1] , Lost [No], Duplicate [1], Delay [0].
+At time [4.5], Node[0] , Introducing channel error with code =[1010] .
+At time [4.6], Node[0] [sent] frame with seq_num=[2] and payload=[$predominantly seen in high-latitude regions$] and trailer=[00100110] , Modified [-1] , Lost [No], Duplicate [2], Delay [0].
+Uploading payload=[is a natural light display in Earth's sky,] and seq_num =[1] to the network layer
+At time[5], Node[1] Sending [ACK] with number [1] , loss [No ]
+At time [5], Node[0] [sent] frame with seq_num=[3] and payload=[$(around the Arctic// qnd Antarctic).$] and trailer=[10100110] , Modified [180] , Lost [No], Duplicate [1], Delay [0].
+At time [5.1], Node[0] [sent] frame with seq_num=[3] and payload=[$(around the Arctic// qnd Antarctic).$] and trailer=[10100110] , Modified [180] , Lost [No], Duplicate [2], Delay [0].
+At time[5.1], Node[1] Sending [NACK] with number [1] , loss [No ]
+Uploading payload=[predominantly seen in high-latitude regions] and seq_num =[2] to the network layer
+At time[5.5], Node[1] Sending [ACK] with number [2] , loss [No ]
+At time [6], Node[0] , Introducing channel error with code =[0000] .
+At time[6], Node[1] Sending [ACK] with number [3] , loss [No ]
+At time[6.1], Node[1] Sending [NACK] with number [3] , loss [No ]
+At time [6.5], Node[0] , Introducing channel error with code =[0000] .
+At time [6.5], Node[0] [sent] frame with seq_num=[4] and payload=[$Auroras display dynamic patterns of brilliant lights//$] and trailer=[10111000] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [6.601], Node[0] [sent] frame with seq_num=[1] and payload=[$is a natural light display in Earth's sky,$] and trailer=[11101101] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [7], Node[0] , Introducing channel error with code =[0000] .
+At time [7], Node[0] [sent] frame with seq_num=[5] and payload=[$that appear as curtains,$] and trailer=[01000000] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [7.5], Node[0] [sent] frame with seq_num=[6] and payload=[$rays, spirals/$$] and trailer=[11001101] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [7.601], Node[0] [sent] frame with seq_num=[3] and payload=[$(around the Arctic// and Antarctic).$] and trailer=[10100110] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time[8], Node[1] Sending [NACK] with number [3] , loss [No ]
+At time[8.101], Node[1] Sending [NACK] with number [3] , loss [No ]
+At time[8.5], Node[1] Sending [NACK] with number [3] , loss [No ]
+Uploading payload=[(around the Arctic/ and Antarctic).] and seq_num =[3] to the network layer
+Uploading payload=[Auroras display dynamic patterns of brilliant lights/] and seq_num =[4] to the network layer
+Uploading payload=[that appear as curtains,] and seq_num =[5] to the network layer
+Uploading payload=[rays, spirals$] and seq_num =[6] to the network layer
+At time[9], Node[1] Sending [NACK] with number [3] , loss [No ]
+At time[9.101], Node[1] Sending [ACK] with number [0] , loss [No ]
+At time [9.501], Node[0] [sent] frame with seq_num=[3] and payload=[$(around the Arctic// and Antarctic).$] and trailer=[10100110] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [9.602], Node[0] [sent] frame with seq_num=[3] and payload=[$(around the Arctic// and Antarctic).$] and trailer=[10100110] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [10.001], Node[0] [sent] frame with seq_num=[3] and payload=[$(around the Arctic// and Antarctic).$] and trailer=[10100110] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [10.101], Node[0] , Introducing channel error with code =[1100] .
+At time [10.501], Node[0] [sent] frame with seq_num=[3] and payload=[$(around the Arctic// and Antarctic).$] and trailer=[10100110] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [10.601], Node[0] [sent] frame with seq_num=[0] and payload=[$or dynamic flickess covering the entire sky/$$] and trailer=[00111011] , Modified [144] , Lost [Yes], Duplicate [0], Delay [0].
+At time[11.001], Node[1] Sending [NACK] with number [0] , loss [No ]
+At time[11.102], Node[1] Sending [NACK] with number [0] , loss [No ]
+At time[11.501], Node[1] Sending [NACK] with number [0] , loss [No ]
+At time[12.001], Node[1] Sending [NACK] with number [0] , loss [No ]
+At time [12.502], Node[0] [sent] frame with seq_num=[0] and payload=[$or dynamic flickers covering the entire sky/$$] and trailer=[00111011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [12.603], Node[0] [sent] frame with seq_num=[0] and payload=[$or dynamic flickers covering the entire sky/$$] and trailer=[00111011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [13.002], Node[0] [sent] frame with seq_num=[0] and payload=[$or dynamic flickers covering the entire sky/$$] and trailer=[00111011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+Uploading payload=[or dynamic flickers covering the entire sky$] and seq_num =[0] to the network layer
+At time [13.502], Node[0] [sent] frame with seq_num=[0] and payload=[$or dynamic flickers covering the entire sky/$$] and trailer=[00111011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time[14.002], Node[1] Sending [ACK] with number [1] , loss [No ]
+At time[14.103], Node[1] Sending [NACK] with number [1] , loss [No ]
+At time[14.502], Node[1] Sending [NACK] with number [1] , loss [No ]
+At time[15.002], Node[1] Sending [NACK] with number [1] , loss [No ]

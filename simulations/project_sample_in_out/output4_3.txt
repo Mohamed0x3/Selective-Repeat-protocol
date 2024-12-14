@@ -1,0 +1,71 @@
+At time [3], Node[0] , Introducing channel error with code =[1000] .
+At time [3.5], Node[0] , Introducing channel error with code =[0000] .
+At time [4], Node[0] [sent] frame with seq_num=[1] and payload=[$propelled by one or more electric motors,$] and trailer=[10000010] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [4], Node[0] , Introducing channel error with code =[0000] .
+At time [4.5], Node[0] [sent] frame with seq_num=[2] and payload=[$using energy stored in batteries.$] and trailer=[01000000] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [4.5], Node[0] , Introducing channel error with code =[0010] .
+At time [5], Node[0] [sent] frame with seq_num=[3] and payload=[$Compared to internal combustion engine (ICE) vehicles,$] and trailer=[00001000] , Modified [-1] , Lost [No], Duplicate [1], Delay [0].
+At time [5.1], Node[0] [sent] frame with seq_num=[3] and payload=[$Compared to internal combustion engine (ICE) vehicles,$] and trailer=[00001000] , Modified [-1] , Lost [No], Duplicate [2], Delay [0].
+At time[5.5], Node[1] Sending [NACK] with number [0] , loss [No ]
+At time[6], Node[1] Sending [NACK] with number [0] , loss [No ]
+At time[6.5], Node[1] Sending [NACK] with number [0] , loss [No ]
+At time[6.6], Node[1] Sending [NACK] with number [0] , loss [No ]
+At time [7.001], Node[0] [sent] frame with seq_num=[0] and payload=[$An electric car is an automobile that is$] and trailer=[01001001] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [7.501], Node[0] [sent] frame with seq_num=[0] and payload=[$An electric car is an automobile that is$] and trailer=[01001001] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+Uploading payload=[An electric car is an automobile that is] and seq_num =[0] to the network layer
+Uploading payload=[propelled by one or more electric motors,] and seq_num =[1] to the network layer
+Uploading payload=[using energy stored in batteries.] and seq_num =[2] to the network layer
+Uploading payload=[Compared to internal combustion engine (ICE) vehicles,] and seq_num =[3] to the network layer
+At time [8.001], Node[0] [sent] frame with seq_num=[0] and payload=[$An electric car is an automobile that is$] and trailer=[01001001] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [8.101], Node[0] [sent] frame with seq_num=[0] and payload=[$An electric car is an automobile that is$] and trailer=[01001001] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time[8.501], Node[1] Sending [ACK] with number [4] , loss [No ]
+At time[9.001], Node[1] Sending [NACK] with number [4] , loss [No ]
+At time [9.501], Node[0] , Introducing channel error with code =[0011] .
+At time[9.501], Node[1] Sending [NACK] with number [4] , loss [No ]
+At time[9.601], Node[1] Sending [NACK] with number [4] , loss [No ]
+At time [10.001], Node[0] [sent] frame with seq_num=[4] and payload=[$electric cars are quieter,$] and trailer=[00101011] , Modified [-1] , Lost [No], Duplicate [1], Delay [4].
+At time [10.001], Node[0] , Introducing channel error with code =[0000] .
+At time [10.101], Node[0] [sent] frame with seq_num=[4] and payload=[$electric cars are quieter,$] and trailer=[00101011] , Modified [-1] , Lost [No], Duplicate [2], Delay [4].
+At time [10.501], Node[0] [sent] frame with seq_num=[5] and payload=[$have no exhaust emissions, and lower emissions overall.$] and trailer=[01011011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [10.501], Node[0] , Introducing channel error with code =[0000] .
+At time [10.502], Node[0] [sent] frame with seq_num=[4] and payload=[$electric cars are quieter,$] and trailer=[00101011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [11.001], Node[0] [sent] frame with seq_num=[6] and payload=[$In the United States and the European Union,$] and trailer=[00011011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [11.001], Node[0] , Introducing channel error with code =[1000] .
+At time [11.002], Node[0] [sent] frame with seq_num=[4] and payload=[$electric cars are quieter,$] and trailer=[00101011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [11.102], Node[0] [sent] frame with seq_num=[4] and payload=[$electric cars are quieter,$] and trailer=[00101011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+Uploading payload=[electric cars are quieter,] and seq_num =[4] to the network layer
+Uploading payload=[have no exhaust emissions, and lower emissions overall.] and seq_num =[5] to the network layer
+Uploading payload=[In the United States and the European Union,] and seq_num =[6] to the network layer
+Uploading payload=[An electric car is an automobile that is] and seq_num =[0] to the network layer
+At time[12.001], Node[1] Sending [NACK] with number [4] , loss [No ]
+At time[12.002], Node[1] Sending [ACK] with number [6] , loss [No ]
+At time[12.501], Node[1] Sending [ACK] with number [1] , loss [No ]
+At time[12.502], Node[1] Sending [NACK] with number [1] , loss [No ]
+At time[12.602], Node[1] Sending [NACK] with number [1] , loss [No ]
+At time [13.002], Node[0] , Introducing channel error with code =[0000] .
+At time [13.501], Node[0] , Introducing channel error with code =[0000] .
+At time [13.502], Node[0] [sent] frame with seq_num=[4] and payload=[$electric cars are quieter,$] and trailer=[00101011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [13.502], Node[0] [sent] frame with seq_num=[1] and payload=[$is cheaper/$ than that of equivalent ICE cars,$] and trailer=[11001011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [13.502], Node[0] , Introducing channel error with code =[0000] .
+At time [14.001], Node[0] [sent] frame with seq_num=[2] and payload=[$due to lower fueling and maintenance costs/$/$.$] and trailer=[01000011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [14.001], Node[0] , Introducing channel error with code =[1100] .
+At time [14.002], Node[0] [sent] frame with seq_num=[3] and payload=[$Charging an electric car can be done at a variety of charging stations;$] and trailer=[11010010] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [14.003], Node[0] [sent] frame with seq_num=[1] and payload=[$is cheaper/$ than that of equivalent ICE cars,$] and trailer=[11001011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [14.103], Node[0] [sent] frame with seq_num=[1] and payload=[$is cheaper/$ than that of equivalent ICE cars,$] and trailer=[11001011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [14.501], Node[0] [sent] frame with seq_num=[4] and payload=[$thewe charging stations can be installed in both houses// and public areas.$] and trailer=[11001100] , Modified [34] , Lost [Yes], Duplicate [0], Delay [0].
+Uploading payload=[is cheaper$ than that of equivalent ICE cars,] and seq_num =[1] to the network layer
+Uploading payload=[due to lower fueling and maintenance costs$$.] and seq_num =[2] to the network layer
+Uploading payload=[Charging an electric car can be done at a variety of charging stations;] and seq_num =[3] to the network layer
+Uploading payload=[electric cars are quieter,] and seq_num =[4] to the network layer
+At time[15.002], Node[1] Sending [NACK] with number [1] , loss [No ]
+At time[15.002], Node[1] Sending [ACK] with number [2] , loss [No ]
+At time[15.501], Node[1] Sending [NACK] with number [2] , loss [No ]
+At time[15.501], Node[1] Sending [ACK] with number [3] , loss [No ]
+At time[15.502], Node[1] Sending [ACK] with number [5] , loss [No ]
+At time[15.503], Node[1] Sending [NACK] with number [5] , loss [No ]
+At time[15.601], Node[1] Sending [NACK] with number [5] , loss [No ]
+At time[15.603], Node[1] Sending [NACK] with number [5] , loss [No ]
+At time [16.503], Node[0] [sent] frame with seq_num=[1] and payload=[$is cheaper/$ than that of equivalent ICE cars,$] and trailer=[11001011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [17.002], Node[0] [sent] frame with seq_num=[2] and payload=[$due to lower fueling and maintenance costs/$/$.$] and trailer=[01000011] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time[18.003], Node[1] Sending [NACK] with number [5] , loss [No ]
+At time[18.502], Node[1] Sending [NACK] with number [5] , loss [No ]
