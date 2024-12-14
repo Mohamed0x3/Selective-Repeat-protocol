@@ -336,9 +336,9 @@ std::string Node::deframeTheMessage(std::string framed_payload)
     for (int i = 1; i < size - 1; i++)
     {
         if (framed_payload[i] == escape)
-            i++;                       // escape the escape ")
-        if (framed_payload[i] == flag) // do we need this check!! don't we know the payload size?!
-            break;
+            i++; // escape the escape ")
+        // if (framed_payload[i] == flag) // do we need this check!! don't we know the payload size?!
+        //     break;
         payload += framed_payload[i];
     }
 
