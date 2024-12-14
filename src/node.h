@@ -58,6 +58,11 @@ private:
     std::vector<std::string> lines; // vector of all lines
     int line_index;                 // index of the line
 
+    // Stats @finish
+    int sender_node_index; // will need this in stats print @finish
+    int num_of_acc_frames;
+    omnetpp::SimTime last_acc_frame_time;
+
     // ========== Methods
     void readInputFile(std::string file_path);
     bool isWindowFull();
@@ -77,6 +82,9 @@ private:
     // ================== Communication
     void readAndSendNextMessage();
     void sendMessage(std::string line, int seq_num, bool again = false);
+
+    // ================== Finish
+    void finish() override;
 
 protected:
     virtual void initialize();

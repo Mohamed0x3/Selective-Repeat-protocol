@@ -34,6 +34,10 @@ void Node::initialize()
     buffer.resize(par("SN").intValue(), false);
     buffer_data.resize(par("SN").intValue(), "");
     timeout_messages.resize(par("SN").intValue(), nullptr);
+    // Stats @finsih
+    sender_node_index = -1;
+    num_of_acc_frames = 0;
+    last_acc_frame_time = 0;
 
     // Simulation
     line_index = 0;
@@ -60,10 +64,12 @@ void Node::handleMessage(cMessage *msg)
         // Read the input file
         if (getIndex() == 0)
         {
+            sender_node_index = 0;
             readInputFile("input0.txt");
         }
         else
         {
+            sender_node_index = 1;
             readInputFile("input1.txt");
         }
 
@@ -138,6 +144,8 @@ void Node::handleMessage(cMessage *msg)
                 {
                     logReceiveData(buffer_data[new_base_seq].c_str(), new_base_seq);
                     new_base_seq = (new_base_seq + 1) % par("SN").intValue();
+                    num_of_acc_frames++;
+                    last_acc_frame_time = simTime();
                     //                    new_base_seq++;
                 }
                 if (dl_msg->getHeader() == base_seq_num)
@@ -257,6 +265,17 @@ void Node::handleMessage(cMessage *msg)
     cancelAndDelete(msg);
 }
 
+void Node::finish()
+{
+    EV << "======= End of simulation =======" << endl;
+
+    // Print stats
+    if (sender_node_index != getIndex())
+    {
+        EV << "number of frames (accepted and uploaded to the network layer): " << num_of_acc_frames << std::endl;
+        EV << "the last time a frame is accepted to the network layer: " << last_acc_frame_time << std::endl;
+    }
+}
 // =====================================================
 // ==================== Input ==========================
 // =====================================================
