@@ -63,6 +63,8 @@ private:
     int num_of_acc_frames;
     omnetpp::SimTime last_acc_frame_time;
 
+    bool no_nack; // Allow sending Nack 1 time
+
     // ========== Methods
     void readInputFile(std::string file_path);
     bool isWindowFull();

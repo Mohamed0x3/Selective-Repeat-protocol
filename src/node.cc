@@ -39,6 +39,8 @@ void Node::initialize()
     num_of_acc_frames = 0;
     last_acc_frame_time = 0;
 
+    no_nack = false;
+
     // Simulation
     line_index = 0;
     // Create the output file || clear it if exist
@@ -125,70 +127,129 @@ void Node::handleMessage(cMessage *msg)
         // DATA (Receiver <--Data-- Sender) || I am the Receiver
         if (dl_msg->getType() == int(FrameType::DATA))
         {
-            if (checkCRC(dl_msg->getPayload(), dl_msg->getTrailer()))
+            // Check if the packet is out_of_window or not
+            bool out_of_window = true;
+            for (int i = 0; i < par("WS").intValue(); i++)
             {
-                bool valid_case = false;
-                for (int i = 0; i < par("WS").intValue(); i++)
+                if (dl_msg->getHeader() == (base_seq_num + i) % par("SN").intValue())
+                    out_of_window = false;
+            }
+            if (!out_of_window)
+            {
+                if (checkCRC(dl_msg->getPayload(), dl_msg->getTrailer()))
                 {
-                    if (dl_msg->getHeader() == (base_seq_num + i) % par("SN").intValue())
-                        valid_case = true;
-                }
-                // correct data
-                if (valid_case)
-                {
+                    // correct data
                     buffer[dl_msg->getHeader()] = true; // mark it as received correct
                     buffer_data[dl_msg->getHeader()] = deframeTheMessage(dl_msg->getPayload());
-                }
-                int new_base_seq = base_seq_num;
-                while (buffer[new_base_seq]) // Upload inorder
-                {
-                    logReceiveData(buffer_data[new_base_seq].c_str(), new_base_seq);
-                    new_base_seq = (new_base_seq + 1) % par("SN").intValue();
-                    num_of_acc_frames++;
-                    last_acc_frame_time = simTime();
-                    //                    new_base_seq++;
-                }
-                if (dl_msg->getHeader() == base_seq_num)
-                {
-                    // Update the frame that i expect then ACK (Move the window)
-                    while (buffer[base_seq_num])
+
+                    int new_base_seq = base_seq_num;
+                    while (buffer[new_base_seq]) // Upload inorder
                     {
-                        buffer[base_seq_num] = false;
-                        base_seq_num = (base_seq_num + 1) % par("SN").intValue();
+                        logReceiveData(buffer_data[new_base_seq].c_str(), new_base_seq);
+                        new_base_seq = (new_base_seq + 1) % par("SN").intValue();
+                        num_of_acc_frames++;
+                        last_acc_frame_time = simTime();
+                        //                    new_base_seq++;
                     }
-                    bool lost = false;
-                    if (uniform(0, 1) < par("LP").doubleValue())
+                    if (dl_msg->getHeader() == base_seq_num)
                     {
-                        lost = true;
+                        // Update the frame that i expect then ACK (Move the window)
+                        while (buffer[base_seq_num])
+                        {
+                            no_nack = false;
+                            buffer[base_seq_num] = false;
+                            base_seq_num = (base_seq_num + 1) % par("SN").intValue();
+                        }
+                        bool lost = false;
+                        if (uniform(0, 1) < par("LP").doubleValue())
+                        {
+                            lost = true;
+                        }
+                        logSendControl("ACK", base_seq_num, lost);
+                        if (!lost)
+                        {
+                            DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
+                            ack_msg->setType(int(FrameType::ACK));
+                            ack_msg->setHeader(base_seq_num);
+                            sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+                        }
                     }
-                    logSendControl("ACK", base_seq_num, lost);
-                    if (!lost)
+                    // another frame, then NACK
+                    else
                     {
-                        DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
-                        ack_msg->setType(int(FrameType::ACK));
-                        ack_msg->setHeader(base_seq_num);
-                        sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+                        bool lost = false;
+                        if (uniform(0, 1) < par("LP").doubleValue())
+                        {
+                            lost = true;
+                        }
+                        // NACK
+                        if (!no_nack)
+                        {
+                            no_nack = true;
+                            logSendControl("NACK", base_seq_num, lost);
+                            if (!lost)
+                            {
+                                DataLinkMessage_Base *nack_msg = new DataLinkMessage_Base();
+                                nack_msg->setType(int(FrameType::NACK));
+                                nack_msg->setHeader(base_seq_num);
+                                sendDelayed(nack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+                            }
+                        }
+                        // ACK
+                        else
+                        {
+                            logSendControl("ACK", base_seq_num, lost);
+                            if (!lost)
+                            {
+                                DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
+                                ack_msg->setType(int(FrameType::ACK));
+                                ack_msg->setHeader(base_seq_num);
+                                sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+                            }
+                        }
                     }
                 }
                 else
                 {
-                    bool lost = false;
-                    if (uniform(0, 1) < par("LP").doubleValue())
+                    // Check if seq_num => Then send Nack
+                    if (dl_msg->getHeader() == base_seq_num)
                     {
-                        lost = true;
+                        bool lost = false;
+                        if (uniform(0, 1) < par("LP").doubleValue())
+                        {
+                            lost = true;
+                        }
+                        // NACK
+                        if (!no_nack)
+                        {
+                            no_nack = true;
+                            logSendControl("NACK", base_seq_num, lost);
+                            if (!lost)
+                            {
+                                DataLinkMessage_Base *nack_msg = new DataLinkMessage_Base();
+                                nack_msg->setType(int(FrameType::NACK));
+                                nack_msg->setHeader(base_seq_num);
+                                sendDelayed(nack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+                            }
+                        }
+                        // ACK
+                        else
+                        {
+                            logSendControl("ACK", base_seq_num, lost);
+                            if (!lost)
+                            {
+                                DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
+                                ack_msg->setType(int(FrameType::ACK));
+                                ack_msg->setHeader(base_seq_num);
+                                sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+                            }
+                        }
                     }
-                    // another frame, then NACK
-                    logSendControl("NACK", base_seq_num, lost);
-                    if (!lost)
-                    {
-                        DataLinkMessage_Base *nack_msg = new DataLinkMessage_Base();
-                        nack_msg->setType(int(FrameType::NACK));
-                        nack_msg->setHeader(base_seq_num);
-                        sendDelayed(nack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
-                    }
+                    // Else keep silent
                 }
+                // else "Slient" (CRC is wrong => no reply)
             }
-            // else "Slient" (CRC is wrong => no reply)
+            // If out_of_window then keep silent
         }
         // ACK / NACK (Sender <- Receiver) || I am the Sender
         else
@@ -541,7 +602,7 @@ void Node::sendMessage(std::string line, int seq_num, bool again)
     dl_message->setPayload(framed_message.c_str()); // set the payload with the framed message
 
     // Now all data is read, let's send the message
-    if (error_code == "0000") // No Error
+    if (error_code.substr(1) == "000") // No Error or Modification error only (x000)
     {
         // log Data transmission
         logSendData(simTime() + time, dl_message, modified_bit, loss_str, dup_version, delay_interval);
