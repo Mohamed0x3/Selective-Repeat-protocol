@@ -1,0 +1,35 @@
+At time [0], Node[0] , Introducing channel error with code =[0000] .
+At time [0.5], Node[0] [sent] frame with seq_num=[0] and payload=[$Sherlock Holmes is a fictional detective$] and trailer=[10100000] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [0.5], Node[0] , Introducing channel error with code =[0010] .
+At time [1], Node[0] [sent] frame with seq_num=[1] and payload=[$created by British author/$ Sir Arthur Conan Doyle.$] and trailer=[01011110] , Modified [-1] , Lost [No], Duplicate [1], Delay [0].
+At time [1], Node[0] , Introducing channel error with code =[0100] .
+At time [1.1], Node[0] [sent] frame with seq_num=[1] and payload=[$created by British author/$ Sir Arthur Conan Doyle.$] and trailer=[01011110] , Modified [-1] , Lost [No], Duplicate [2], Delay [0].
+Uploading payload=[Sherlock Holmes is a fictional detective] and seq_num =[0] to the network layer
+At time [1.5], Node[0] [sent] frame with seq_num=[2] and payload=[$Referring to himself as a// "consulting detective" in the stories,$] and trailer=[01101110] , Modified [-1] , Lost [Yes], Duplicate [0], Delay [0].
+At time [1.5], Node[0] , Introducing channel error with code =[0000] .
+Uploading payload=[created by British author$ Sir Arthur Conan Doyle.] and seq_num =[1] to the network layer
+At time[2], Node[1] Sending [ACK] with number [1] , loss [No ]
+At time [2], Node[0] [sent] frame with seq_num=[3] and payload=[$Holmes is known for his proficiency with observation,$] and trailer=[00110110] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time[2.5], Node[1] Sending [ACK] with number [2] , loss [No ]
+At time [3], Node[0] , Introducing channel error with code =[0000] .
+At time [3.5], Node[0] , Introducing channel error with code =[0000] .
+At time [3.5], Node[0] [sent] frame with seq_num=[4] and payload=[$deduction, forensic science,$] and trailer=[11100101] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time[3.5], Node[1] Sending [NACK] with number [2] , loss [No ]
+At time [4], Node[0] [sent] frame with seq_num=[5] and payload=[$and// logical reasoning/$ that borders on the fantastic,$] and trailer=[10010111] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time[5], Node[1] Sending [ACK] with number [2] , loss [No ]
+At time [5.001], Node[0] [sent] frame with seq_num=[2] and payload=[$Referring to himself as a// "consulting detective" in the stories,$] and trailer=[01101110] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time[5.5], Node[1] Sending [ACK] with number [2] , loss [No ]
+Uploading payload=[Referring to himself as a/ "consulting detective" in the stories,] and seq_num =[2] to the network layer
+Uploading payload=[Holmes is known for his proficiency with observation,] and seq_num =[3] to the network layer
+Uploading payload=[deduction, forensic science,] and seq_num =[4] to the network layer
+Uploading payload=[and/ logical reasoning$ that borders on the fantastic,] and seq_num =[5] to the network layer
+At time[6.501], Node[1] Sending [ACK] with number [6] , loss [No ]
+At time [7.501], Node[0] , Introducing channel error with code =[0101] .
+At time [8.001], Node[0] [sent] frame with seq_num=[6] and payload=[$which he employs when investigating cases for a wide variety of clients,$] and trailer=[01001010] , Modified [-1] , Lost [Yes], Duplicate [0], Delay [4].
+At time [8.001], Node[0] , Introducing channel error with code =[0000] .
+At time [8.501], Node[0] [sent] frame with seq_num=[0] and payload=[$including Scotland Yard.$] and trailer=[00011000] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time[10.001], Node[1] Sending [NACK] with number [6] , loss [No ]
+At time [11.502], Node[0] [sent] frame with seq_num=[6] and payload=[$which he employs when investigating cases for a wide variety of clients,$] and trailer=[01001010] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+Uploading payload=[which he employs when investigating cases for a wide variety of clients,] and seq_num =[6] to the network layer
+Uploading payload=[including Scotland Yard.] and seq_num =[0] to the network layer
+At time[13.002], Node[1] Sending [ACK] with number [1] , loss [No ]
