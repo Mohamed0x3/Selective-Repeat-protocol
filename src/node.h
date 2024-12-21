@@ -58,7 +58,7 @@ private:
     std::vector<std::string> lines; // vector of all lines
     int line_index;                 // index of the line
 
-    // Stats @finish
+    // Statistics @finish
     int sender_node_index; // will need this in stats print @finish
     int num_of_acc_frames;
     omnetpp::SimTime last_acc_frame_time;
@@ -85,12 +85,19 @@ private:
     void readAndSendNextMessage();
     void sendMessage(std::string line, int seq_num, bool again = false);
 
+    // ================== Handling Message
+    void handleSelfMessage(cMessage *msg);
+    void handleSenderMessage(DataLinkMessage_Base *dl_msg);
+    void handleReceiverMessage(DataLinkMessage_Base *dl_msg);
+
+
+
     // ================== Finish
     void finish() override;
 
 protected:
-    virtual void initialize();
-    virtual void handleMessage(cMessage *msg);
+    virtual void initialize() override;
+    virtual void handleMessage(cMessage *msg) override;
 };
 
 #endif

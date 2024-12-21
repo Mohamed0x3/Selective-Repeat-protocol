@@ -31,9 +31,9 @@ void Node::initialize()
     base_seq_num = 0;
     curr_seq_num = 0;
 
-    buffer.resize(par("SN").intValue(), false);
-    buffer_data.resize(par("SN").intValue(), "");
-    timeout_messages.resize(par("SN").intValue(), nullptr);
+    buffer.resize(par("SN").intValue() + 1, false);
+    buffer_data.resize(par("SN").intValue() + 1, "");
+    timeout_messages.resize(par("SN").intValue() + 1, nullptr);
     // Stats @finsih
     sender_node_index = -1;
     num_of_acc_frames = 0;
@@ -83,247 +83,264 @@ void Node::handleMessage(cMessage *msg)
     // Message from myself [TIME_OUT / PRINT / READ_LINE]
     else if (!dl_msg && msg->isSelfMessage())
     {
-        InNodeMsg_Base *alert_msg = dynamic_cast<InNodeMsg_Base *>(msg);
-        if (alert_msg->getType() == int(AlertType::TIME_OUT))
-        {
-
-            // Message from myself (timeout)
-            int seq_num = std::stoi(alert_msg->getStr_data());
-            if (seq_num >= par("SN").intValue()) // this shouldn't happen
-                throw std::runtime_error("ERR:: Failed to cast the timeout message");
-
-            logTimeOut(seq_num);
-
-            // Send the message again and set new timeout
-            // => Now time is (t)
-            std::string line = buffer_data[seq_num];
-            for (int i = 0; i < 4; i++)
-                line[i] = '0'; // Remove errors
-
-            // => Now time is (t + PT)
-
-            sendMessage(line, seq_num, true); // Send the correct message
-            // Set timeout
-            InNodeMsg_Base *alert_msg2 = new InNodeMsg_Base();
-            alert_msg2->setType(int(AlertType::TIME_OUT));
-            alert_msg2->setStr_data(std::to_string(seq_num).c_str());
-            timeout_messages[seq_num] = alert_msg2;                                                        // each timeout message is stored in i's pos (to cencel it in future)
-            scheduleAt(simTime() + par("PT").doubleValue() + 0.001 + par("TO").doubleValue(), alert_msg2); // set a new timer
-        }
-        else if (alert_msg->getType() == int(AlertType::PRINT))
-        {
-            // --- Message from myself (print something)
-            logIt(alert_msg->getStr_data());
-        }
-        else if (alert_msg->getType() == int(AlertType::READ_NEXT) && line_index < lines.size())
-        {
-            readAndSendNextMessage();
-        }
+        handleSelfMessage(msg);
     }
     // Message from the Other Node [DATA / ACK / NACK]
     else if (dl_msg)
     {
-
         // DATA (Receiver <--Data-- Sender) || I am the Receiver
         if (dl_msg->getType() == int(FrameType::DATA))
         {
-            // Check if the packet is out_of_window or not
-            bool out_of_window = true;
-            for (int i = 0; i < par("WS").intValue(); i++)
-            {
-                if (dl_msg->getHeader() == (base_seq_num + i) % par("SN").intValue())
-                    out_of_window = false;
-            }
-            if (!out_of_window)
-            {
-                if (checkCRC(dl_msg->getPayload(), dl_msg->getTrailer()))
-                {
-                    // correct data
-                    buffer[dl_msg->getHeader()] = true; // mark it as received correct
-                    buffer_data[dl_msg->getHeader()] = deframeTheMessage(dl_msg->getPayload());
-
-                    int new_base_seq = base_seq_num;
-                    while (buffer[new_base_seq]) // Upload inorder
-                    {
-                        logReceiveData(buffer_data[new_base_seq].c_str(), new_base_seq);
-                        new_base_seq = (new_base_seq + 1) % par("SN").intValue();
-                        num_of_acc_frames++;
-                        last_acc_frame_time = simTime();
-                        //                    new_base_seq++;
-                    }
-                    if (dl_msg->getHeader() == base_seq_num)
-                    {
-                        // Update the frame that i expect then ACK (Move the window)
-                        while (buffer[base_seq_num])
-                        {
-                            no_nack = false;
-                            buffer[base_seq_num] = false;
-                            base_seq_num = (base_seq_num + 1) % par("SN").intValue();
-                        }
-                        bool lost = false;
-                        if (uniform(0, 1) < par("LP").doubleValue())
-                        {
-                            lost = true;
-                        }
-                        logSendControl("ACK", base_seq_num, lost);
-                        if (!lost)
-                        {
-                            DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
-                            ack_msg->setType(int(FrameType::ACK));
-                            ack_msg->setHeader(base_seq_num);
-                            sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
-                        }
-                    }
-                    // another frame, then NACK
-                    else
-                    {
-                        bool lost = false;
-                        if (uniform(0, 1) < par("LP").doubleValue())
-                        {
-                            lost = true;
-                        }
-                        // NACK
-                        if (!no_nack)
-                        {
-                            no_nack = true;
-                            logSendControl("NACK", base_seq_num, lost);
-                            if (!lost)
-                            {
-                                DataLinkMessage_Base *nack_msg = new DataLinkMessage_Base();
-                                nack_msg->setType(int(FrameType::NACK));
-                                nack_msg->setHeader(base_seq_num);
-                                sendDelayed(nack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
-                            }
-                        }
-                        // ACK
-                        else
-                        {
-                            logSendControl("ACK", base_seq_num, lost);
-                            if (!lost)
-                            {
-                                DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
-                                ack_msg->setType(int(FrameType::ACK));
-                                ack_msg->setHeader(base_seq_num);
-                                sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    // Check if seq_num => Then send Nack
-                    if (dl_msg->getHeader() == base_seq_num)
-                    {
-                        bool lost = false;
-                        if (uniform(0, 1) < par("LP").doubleValue())
-                        {
-                            lost = true;
-                        }
-                        // NACK
-                        if (!no_nack)
-                        {
-                            no_nack = true;
-                            logSendControl("NACK", base_seq_num, lost);
-                            if (!lost)
-                            {
-                                DataLinkMessage_Base *nack_msg = new DataLinkMessage_Base();
-                                nack_msg->setType(int(FrameType::NACK));
-                                nack_msg->setHeader(base_seq_num);
-                                sendDelayed(nack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
-                            }
-                        }
-                        // ACK
-                        else
-                        {
-                            logSendControl("ACK", base_seq_num, lost);
-                            if (!lost)
-                            {
-                                DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
-                                ack_msg->setType(int(FrameType::ACK));
-                                ack_msg->setHeader(base_seq_num);
-                                sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
-                            }
-                        }
-                    }
-                    // Else keep silent
-                }
-                // else "Slient" (CRC is wrong => no reply)
-            }
-            // If out_of_window then keep silent
+            handleReceiverMessage(dl_msg);
         }
         // ACK / NACK (Sender <- Receiver) || I am the Sender
         else
         {
-            // (Sender <--ACK-- Receiver)
-            if (dl_msg->getType() == int(FrameType::ACK))
-            {
-
-                int next_seq_num = dl_msg->getHeader();   // next seq_num
-                if (next_seq_num >= par("SN").intValue()) // this shouldn't happen
-                    throw std::runtime_error("ERR:: Message header is wrong!");
-
-                // Accumelat ACK
-                for (int i = 0; i < par("WS").intValue(); i++)
-                {
-                    int index = (base_seq_num + i) % par("SN").intValue();
-                    if (index == next_seq_num)
-                        break;
-                    // cancel and delete all prev messages timeout
-                    if (timeout_messages[index] != nullptr) // useless condition (always exist!)
-                    {
-                        cancelAndDelete(timeout_messages[index]);
-                    }
-                    timeout_messages[index] = nullptr;
-                    buffer_data[index] = "";
-                }
-                base_seq_num = next_seq_num;
-
-                readAndSendNextMessage();
-            }
-            // (Sender <--NACK-- Receiver)
-            else
-            {
-                int seq_num = dl_msg->getHeader();   // get control message seq_num
-                if (seq_num >= par("SN").intValue()) // this shouldn't happen
-                    throw std::runtime_error("ERR:: Message header is wrong!");
-
-                // send same frame again
-                if (timeout_messages[seq_num] != nullptr) // useless condition (always exist)
-                {
-                    cancelAndDelete(timeout_messages[seq_num]);
-                }
-                timeout_messages[seq_num] = nullptr;
-
-                // Send the required frame and set new timeout
-                // There is two cases (frame is sent before and we will repeat it / frame is not sent before [prev one was duplicated maybe])
-                if (buffer_data[seq_num] != "")
-                {
-
-                    // Get line index
-                    std::string line = buffer_data[seq_num];
-                    for (int i = 0; i < 4; i++)
-                        line[i] = '0';
-                    sendMessage(line, seq_num, true); // Send the correct message
-
-                    InNodeMsg_Base *alert_msg = new InNodeMsg_Base();
-                    alert_msg->setType(int(AlertType::TIME_OUT));
-                    alert_msg->setStr_data(std::to_string(seq_num).c_str());
-                    timeout_messages[seq_num] = alert_msg;
-                    scheduleAt(simTime() + par("PT").doubleValue() + 0.01 + par("TO").doubleValue(), alert_msg);
-                }
-                else if (line_index % par("SN").intValue() == seq_num)
-                {
-
-                    readAndSendNextMessage();
-                }
-                else
-                {
-                    throw std::runtime_error("ERR:: There is something wrong with NACK!");
-                }
-            }
+            handleSenderMessage(dl_msg);
         }
     }
     cancelAndDelete(msg);
+}
+
+// Self got message
+void Node::handleSelfMessage(cMessage *msg)
+{
+    InNodeMsg_Base *alert_msg = dynamic_cast<InNodeMsg_Base *>(msg);
+    if (alert_msg->getType() == int(AlertType::TIME_OUT))
+    {
+
+        // Message from myself (timeout)
+        int seq_num = std::stoi(alert_msg->getStr_data());
+        if (seq_num >= par("SN").intValue() + 1) // this shouldn't happen
+            throw std::runtime_error("ERR:: Failed to cast the timeout message");
+
+        logTimeOut(seq_num);
+
+        // Send the message again and set new timeout
+        // => Now time is (t)
+        std::string line = buffer_data[seq_num];
+        for (int i = 0; i < 4; i++)
+            line[i] = '0'; // Remove errors
+
+        // => Now time is (t + PT)
+
+        sendMessage(line, seq_num, true); // Send the correct message
+        // Set timeout
+        InNodeMsg_Base *alert_msg2 = new InNodeMsg_Base();
+        alert_msg2->setType(int(AlertType::TIME_OUT));
+        alert_msg2->setStr_data(std::to_string(seq_num).c_str());
+        timeout_messages[seq_num] = alert_msg2;                                                        // each timeout message is stored in i's pos (to cencel it in future)
+        scheduleAt(simTime() + par("PT").doubleValue() + 0.001 + par("TO").doubleValue(), alert_msg2); // set a new timer
+    }
+    else if (alert_msg->getType() == int(AlertType::PRINT))
+    {
+        // --- Message from myself (print something)
+        logIt(alert_msg->getStr_data());
+    }
+    else if (alert_msg->getType() == int(AlertType::READ_NEXT) && line_index < lines.size())
+    {
+        readAndSendNextMessage();
+    }
+}
+
+// Sender got a message
+void Node::handleSenderMessage(DataLinkMessage_Base *dl_msg)
+{
+    // (Sender <--ACK-- Receiver)
+    if (dl_msg->getType() == int(FrameType::ACK))
+    {
+
+        int next_seq_num = dl_msg->getHeader();       // next seq_num
+        if (next_seq_num >= par("SN").intValue() + 1) // this shouldn't happen
+            throw std::runtime_error("ERR:: Message header is wrong!");
+
+        // Accumelat ACK
+        for (int i = 0; i < par("WS").intValue(); i++)
+        {
+            int index = (base_seq_num + i) % (par("SN").intValue() + 1);
+            if (index == next_seq_num)
+                break;
+            // cancel and delete all prev messages timeout
+            if (timeout_messages[index] != nullptr) // useless condition (always exist!)
+            {
+                cancelAndDelete(timeout_messages[index]);
+            }
+            timeout_messages[index] = nullptr;
+            buffer_data[index] = "";
+        }
+        base_seq_num = next_seq_num;
+
+        readAndSendNextMessage();
+    }
+    // (Sender <--NACK-- Receiver)
+    else
+    {
+        int seq_num = dl_msg->getHeader();         // get control message seq_num
+        if (seq_num >= (par("SN").intValue() + 1)) // this shouldn't happen
+            throw std::runtime_error("ERR:: Message header is wrong!");
+
+        // send same frame again
+        if (timeout_messages[seq_num] != nullptr) // useless condition (always exist)
+        {
+            cancelAndDelete(timeout_messages[seq_num]);
+        }
+        timeout_messages[seq_num] = nullptr;
+
+        // Send the required frame and set new timeout
+        // There is two cases (frame is sent before and we will repeat it / frame is not sent before [prev one was duplicated maybe])
+        if (buffer_data[seq_num] != "")
+        {
+
+            // Get line index
+            std::string line = buffer_data[seq_num];
+            for (int i = 0; i < 4; i++)
+                line[i] = '0';
+            sendMessage(line, seq_num, true); // Send the correct message
+
+            InNodeMsg_Base *alert_msg = new InNodeMsg_Base();
+            alert_msg->setType(int(AlertType::TIME_OUT));
+            alert_msg->setStr_data(std::to_string(seq_num).c_str());
+            timeout_messages[seq_num] = alert_msg;
+            scheduleAt(simTime() + par("PT").doubleValue() + 0.01 + par("TO").doubleValue(), alert_msg);
+        }
+        else if (line_index % (par("SN").intValue() + 1) == seq_num)
+        {
+
+            readAndSendNextMessage();
+        }
+        else
+        {
+            throw std::runtime_error("ERR:: There is something wrong with NACK!");
+        }
+    }
+}
+
+// Receiver got a message
+void Node::handleReceiverMessage(DataLinkMessage_Base *dl_msg)
+{
+    // Check if the packet is out_of_window or not
+    bool out_of_window = true;
+    for (int i = 0; i < par("WS").intValue(); i++)
+    {
+        if (dl_msg->getHeader() == (base_seq_num + i) % (par("SN").intValue() + 1))
+            out_of_window = false;
+    }
+    if (!out_of_window)
+    {
+        if (checkCRC(dl_msg->getPayload(), dl_msg->getTrailer()))
+        {
+            // correct data
+            buffer[dl_msg->getHeader()] = true; // mark it as received correct
+            buffer_data[dl_msg->getHeader()] = deframeTheMessage(dl_msg->getPayload());
+
+            int new_base_seq = base_seq_num;
+            while (buffer[new_base_seq]) // Upload inorder
+            {
+                logReceiveData(buffer_data[new_base_seq].c_str(), new_base_seq);
+                new_base_seq = (new_base_seq + 1) % (par("SN").intValue() + 1);
+                num_of_acc_frames++;
+                last_acc_frame_time = simTime();
+                //                    new_base_seq++;
+            }
+            if (dl_msg->getHeader() == base_seq_num)
+            {
+                // Update the frame that i expect then ACK (Move the window)
+                while (buffer[base_seq_num])
+                {
+                    no_nack = false;
+                    buffer[base_seq_num] = false;
+                    base_seq_num = (base_seq_num + 1) % (par("SN").intValue() + 1);
+                }
+                bool lost = false;
+                if (uniform(0, 1) < par("LP").doubleValue())
+                {
+                    lost = true;
+                }
+                logSendControl("ACK", base_seq_num, lost);
+                if (!lost)
+                {
+                    DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
+                    ack_msg->setType(int(FrameType::ACK));
+                    ack_msg->setHeader(base_seq_num);
+                    sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+                }
+            }
+            // another frame, then NACK
+            else
+            {
+                bool lost = false;
+                if (uniform(0, 1) < par("LP").doubleValue())
+                {
+                    lost = true;
+                }
+                // NACK
+                if (!no_nack)
+                {
+                    no_nack = true;
+                    logSendControl("NACK", base_seq_num, lost);
+                    if (!lost)
+                    {
+                        DataLinkMessage_Base *nack_msg = new DataLinkMessage_Base();
+                        nack_msg->setType(int(FrameType::NACK));
+                        nack_msg->setHeader(base_seq_num);
+                        sendDelayed(nack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+                    }
+                }
+                // ACK
+                else
+                {
+                    logSendControl("ACK", base_seq_num, lost);
+                    if (!lost)
+                    {
+                        DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
+                        ack_msg->setType(int(FrameType::ACK));
+                        ack_msg->setHeader(base_seq_num);
+                        sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+                    }
+                }
+            }
+        }
+        else
+        {
+            // Check if seq_num => Then send Nack
+            if (dl_msg->getHeader() == base_seq_num)
+            {
+                bool lost = false;
+                if (uniform(0, 1) < par("LP").doubleValue())
+                {
+                    lost = true;
+                }
+                // NACK
+                if (!no_nack)
+                {
+                    no_nack = true;
+                    logSendControl("NACK", base_seq_num, lost);
+                    if (!lost)
+                    {
+                        DataLinkMessage_Base *nack_msg = new DataLinkMessage_Base();
+                        nack_msg->setType(int(FrameType::NACK));
+                        nack_msg->setHeader(base_seq_num);
+                        sendDelayed(nack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+                    }
+                }
+                // ACK
+                else
+                {
+                    logSendControl("ACK", base_seq_num, lost);
+                    if (!lost)
+                    {
+                        DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
+                        ack_msg->setType(int(FrameType::ACK));
+                        ack_msg->setHeader(base_seq_num);
+                        sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+                    }
+                }
+            }
+            // Else keep silent
+        }
+        // else "Slient" (CRC is wrong => no reply)
+    }
+    // If out_of_window then keep silent
 }
 
 void Node::finish()
@@ -337,6 +354,7 @@ void Node::finish()
         EV << "the last time a frame is accepted to the network layer: " << last_acc_frame_time << std::endl;
     }
 }
+
 // =====================================================
 // ==================== Input ==========================
 // =====================================================
@@ -390,7 +408,7 @@ std::string Node::frameTheMessage(std::string payload)
 
 std::string Node::deframeTheMessage(std::string framed_payload)
 {
-    char flag = '$';
+    //    char flag = '$';
     char escape = '/';
 
     std::string payload = "";
@@ -400,7 +418,7 @@ std::string Node::deframeTheMessage(std::string framed_payload)
     {
         if (framed_payload[i] == escape)
             i++; // escape the escape ")
-        // if (framed_payload[i] == flag) // do we need this check!! don't we know the payload size?!
+        // if (i-1 >= 0 && framed_payload[i-1] != escape && framed_payload[i] == flag) // do we need this check!! don't we know the payload size?!
         //     break;
         payload += framed_payload[i];
     }
@@ -414,7 +432,7 @@ std::string Node::deframeTheMessage(std::string framed_payload)
 
 char Node::calcCRC(std::string framed_payload)
 {
-    const uint8_t g = 0x1D; // CRC-8 polynomial (commonly used)
+    const uint8_t g = 0x1D; // CRC-8 polynomial
     uint8_t crc = 0x00;     // Initial CRC value
 
     for (const char &ch : framed_payload)
@@ -464,12 +482,14 @@ void Node::logSendData(omnetpp::SimTime time, DataLinkMessage_Base *msg, int mod
     message->setStr_data(data.c_str());
     scheduleAt(time, message);
 }
+
 void Node::logTimeOut(int seq_num)
 {
     // As this is called when the timeout happend, then i will log it immediately
     std::string data = "Time out event at time [" + simTime().str() + "], at Node[" + std::to_string(getIndex()) + "] for frame with seq_num=[" + std::to_string(seq_num) + "]";
     logIt(data.c_str());
 }
+
 void Node::logSendControl(std::string control, int seq_num, bool loss)
 {
     omnetpp::SimTime time = simTime() + par("PT").doubleValue();
@@ -480,6 +500,7 @@ void Node::logSendControl(std::string control, int seq_num, bool loss)
     message->setStr_data(data.c_str());
     scheduleAt(time, message);
 }
+
 void Node::logReceiveData(std::string data, int seq_num)
 {
     logIt("Uploading payload=[" + data + "] and seq_num =[" + std::to_string(seq_num) + "] to the network layer");
@@ -505,12 +526,13 @@ bool Node::isWindowFull()
     // Get current distance between curr_seq and base_seq
     for (int i = 0; i < par("WS").intValue(); i++)
     {
-        if ((base_seq_num + i) % par("SN").intValue() == curr_seq_num)
+        if ((base_seq_num + i) % (par("SN").intValue() + 1) == curr_seq_num)
             return false;
     }
 
     return true;
 }
+
 void Node::readAndSendNextMessage()
 {
     if (line_index >= lines.size() || isWindowFull())
@@ -542,7 +564,7 @@ void Node::readAndSendNextMessage()
 
     scheduleAt(simTime() + par("PT").doubleValue() + par("TO").doubleValue(), timeout_msg);
 
-    curr_seq_num = (curr_seq_num + 1) % par("SN").intValue();
+    curr_seq_num = (curr_seq_num + 1) % (par("SN").intValue() + 1);
     line_index++;
 }
 
