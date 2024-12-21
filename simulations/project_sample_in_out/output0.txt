@@ -37,4 +37,4 @@ At time [17.502], Node[0] [sent] frame with seq_num=[5] and payload=[$usually by
 At time [18.002], Node[0] [sent] frame with seq_num=[5] and payload=[$usually by providing a mechanism for Flowers may facilitate outcrossing/$$] and trailer=[01100000] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
 Uploading payload=[usually by providing a mechanism for Flowers may facilitate outcrossing$] and seq_num =[5] to the network layer
 Uploading payload=[$$the union of sperm with eggs.] and seq_num =[6] to the network layer
-At time[19.002], Node[1] Sending [ACK] with number [0] , loss [No ]
+At time[19.002], Node[1] Sending [ACK] with number [7] , loss [No ]

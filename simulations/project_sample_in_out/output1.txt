@@ -34,48 +34,46 @@ Uploading payload=[(soprano) in the family in regular use.] and seq_num =[5] to 
 Uploading payload=[[a] The violin typically has four strings,] and seq_num =[6] to the network layer
 Time out event at time [14], at Node[0] for frame with seq_num=[5]
 At time [14.001], Node[0] [sent] frame with seq_num=[4] and payload=[$It is the smallest and thus highest-pitched instrument$] and trailer=[01100101] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
-At time[14.001], Node[1] Sending [ACK] with number [0] , loss [No ]
-At time[14.002], Node[1] Sending [NACK] with number [0] , loss [No ]
+At time[14.001], Node[1] Sending [ACK] with number [7] , loss [No ]
 At time [14.501], Node[0] [sent] frame with seq_num=[5] and payload=[$(soprano) in the family in regular use.$] and trailer=[01011100] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
 At time [15.001], Node[0] , Introducing channel error with code =[0000] .
-At time [15.501], Node[0] [sent] frame with seq_num=[0] and payload=[$(some can have five/$), usually tuned in perfect$] and trailer=[10010010] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [15.501], Node[0] [sent] frame with seq_num=[7] and payload=[$(some can have five/$), usually tuned in perfect$] and trailer=[10010010] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
 At time [15.501], Node[0] , Introducing channel error with code =[0000] .
-At time [15.503], Node[0] [sent] frame with seq_num=[0] and payload=[$(some can have five/$), usually tuned in perfect$] and trailer=[10010010] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
-At time [16.001], Node[0] [sent] frame with seq_num=[1] and payload=[$fifths with notes G3, D4, A4, E5,$] and trailer=[10101001] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [16.001], Node[0] [sent] frame with seq_num=[0] and payload=[$fifths with notes G3, D4, A4, E5,$] and trailer=[10101001] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
 At time [16.001], Node[0] , Introducing channel error with code =[0100] .
-Uploading payload=[(some can have five$), usually tuned in perfect] and seq_num =[0] to the network layer
-At time [16.501], Node[0] [sent] frame with seq_num=[2] and payload=[$and is most commonly played by drawing$] and trailer=[11111010] , Modified [-1] , Lost [Yes], Duplicate [0], Delay [0].
+Uploading payload=[(some can have five$), usually tuned in perfect] and seq_num =[7] to the network layer
+At time [16.501], Node[0] [sent] frame with seq_num=[1] and payload=[$and is most commonly played by drawing$] and trailer=[11111010] , Modified [-1] , Lost [Yes], Duplicate [0], Delay [0].
 At time [16.501], Node[0] , Introducing channel error with code =[0000] .
-Uploading payload=[fifths with notes G3, D4, A4, E5,] and seq_num =[1] to the network layer
-At time[17.001], Node[1] Sending [ACK] with number [1] , loss [No ]
-At time [17.001], Node[0] [sent] frame with seq_num=[3] and payload=[$a bow across its strings.$] and trailer=[11001111] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
-At time[17.501], Node[1] Sending [ACK] with number [2] , loss [No ]
+Uploading payload=[fifths with notes G3, D4, A4, E5,] and seq_num =[0] to the network layer
+At time[17.001], Node[1] Sending [ACK] with number [0] , loss [No ]
+At time [17.001], Node[0] [sent] frame with seq_num=[2] and payload=[$a bow across its strings.$] and trailer=[11001111] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time[17.501], Node[1] Sending [ACK] with number [1] , loss [No ]
 At time [18.001], Node[0] , Introducing channel error with code =[0000] .
 At time [18.501], Node[0] , Introducing channel error with code =[1001] .
-At time [18.501], Node[0] [sent] frame with seq_num=[4] and payload=[$It can also be played by plucking$] and trailer=[10110101] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
-At time[18.501], Node[1] Sending [NACK] with number [2] , loss [No ]
-At time [19.001], Node[0] [sent] frame with seq_num=[5] and payload=[$the strings/$ w�th the fingers (pizzicato)$] and trailer=[10011001] , Modified [135] , Lost [No], Duplicate [0], Delay [4].
-At time[20.001], Node[1] Sending [ACK] with number [2] , loss [No ]
-At time [20.002], Node[0] [sent] frame with seq_num=[2] and payload=[$and is most commonly played by drawing$] and trailer=[11111010] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
-Uploading payload=[and is most commonly played by drawing] and seq_num =[2] to the network layer
-Uploading payload=[a bow across its strings.] and seq_num =[3] to the network layer
-Uploading payload=[It can also be played by plucking] and seq_num =[4] to the network layer
-At time[21.502], Node[1] Sending [ACK] with number [5] , loss [No ]
+At time [18.501], Node[0] [sent] frame with seq_num=[3] and payload=[$It can also be played by plucking$] and trailer=[10110101] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time[18.501], Node[1] Sending [NACK] with number [1] , loss [No ]
+At time [19.001], Node[0] [sent] frame with seq_num=[4] and payload=[$the strings/$ with the fingmrs (pizzicato)$] and trailer=[10011001] , Modified [227] , Lost [No], Duplicate [0], Delay [4].
+At time[20.001], Node[1] Sending [ACK] with number [1] , loss [No ]
+At time [20.002], Node[0] [sent] frame with seq_num=[1] and payload=[$and is most commonly played by drawing$] and trailer=[11111010] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+Uploading payload=[and is most commonly played by drawing] and seq_num =[1] to the network layer
+Uploading payload=[a bow across its strings.] and seq_num =[2] to the network layer
+Uploading payload=[It can also be played by plucking] and seq_num =[3] to the network layer
+At time[21.502], Node[1] Sending [ACK] with number [4] , loss [No ]
 At time [22.502], Node[0] , Introducing channel error with code =[0000] .
-At time [23.002], Node[0] [sent] frame with seq_num=[6] and payload=[$and, in specialized cases, by striking$] and trailer=[11110000] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [23.002], Node[0] [sent] frame with seq_num=[5] and payload=[$and, in specialized cases, by striking$] and trailer=[11110000] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
 At time [23.002], Node[0] , Introducing channel error with code =[0010] .
-At time [23.502], Node[0] [sent] frame with seq_num=[0] and payload=[$the strings with the wooden side/$ of the bow$] and trailer=[00101110] , Modified [-1] , Lost [No], Duplicate [1], Delay [0].
+At time [23.502], Node[0] [sent] frame with seq_num=[6] and payload=[$the strings with the wooden side/$ of the bow$] and trailer=[00101110] , Modified [-1] , Lost [No], Duplicate [1], Delay [0].
 At time [23.502], Node[0] , Introducing channel error with code =[0000] .
-At time [23.602], Node[0] [sent] frame with seq_num=[0] and payload=[$the strings with the wooden side/$ of the bow$] and trailer=[00101110] , Modified [-1] , Lost [No], Duplicate [2], Delay [0].
-At time [24.002], Node[0] [sent] frame with seq_num=[1] and payload=[$(col legno).$] and trailer=[01000101] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
-At time[24.501], Node[1] Sending [NACK] with number [5] , loss [No ]
-At time[24.502], Node[1] Sending [ACK] with number [5] , loss [No ]
-At time[25.002], Node[1] Sending [ACK] with number [5] , loss [No ]
-At time[25.102], Node[1] Sending [ACK] with number [5] , loss [No ]
-At time[25.502], Node[1] Sending [ACK] with number [5] , loss [No ]
-At time [26.002], Node[0] [sent] frame with seq_num=[5] and payload=[$the strings/$ with the fingers (pizzicato)$] and trailer=[10011001] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
-Uploading payload=[the strings$ with the fingers (pizzicato)] and seq_num =[5] to the network layer
-Uploading payload=[and, in specialized cases, by striking] and seq_num =[6] to the network layer
-Uploading payload=[the strings with the wooden side$ of the bow] and seq_num =[0] to the network layer
-Uploading payload=[(col legno).] and seq_num =[1] to the network layer
-At time[27.502], Node[1] Sending [ACK] with number [2] , loss [No ]
+At time [23.602], Node[0] [sent] frame with seq_num=[6] and payload=[$the strings with the wooden side/$ of the bow$] and trailer=[00101110] , Modified [-1] , Lost [No], Duplicate [2], Delay [0].
+At time [24.002], Node[0] [sent] frame with seq_num=[7] and payload=[$(col legno).$] and trailer=[01000101] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time[24.501], Node[1] Sending [NACK] with number [4] , loss [No ]
+At time[24.502], Node[1] Sending [ACK] with number [4] , loss [No ]
+At time[25.002], Node[1] Sending [ACK] with number [4] , loss [No ]
+At time[25.102], Node[1] Sending [ACK] with number [4] , loss [No ]
+At time[25.502], Node[1] Sending [ACK] with number [4] , loss [No ]
+At time [26.002], Node[0] [sent] frame with seq_num=[4] and payload=[$the strings/$ with the fingers (pizzicato)$] and trailer=[10011001] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+Uploading payload=[the strings$ with the fingers (pizzicato)] and seq_num =[4] to the network layer
+Uploading payload=[and, in specialized cases, by striking] and seq_num =[5] to the network layer
+Uploading payload=[the strings with the wooden side$ of the bow] and seq_num =[6] to the network layer
+Uploading payload=[(col legno).] and seq_num =[7] to the network layer
+At time[27.502], Node[1] Sending [ACK] with number [0] , loss [No ]

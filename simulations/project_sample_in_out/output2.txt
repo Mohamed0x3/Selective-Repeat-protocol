@@ -27,9 +27,9 @@ At time[6.501], Node[1] Sending [ACK] with number [6] , loss [No ]
 At time [7.501], Node[0] , Introducing channel error with code =[0101] .
 At time [8.001], Node[0] [sent] frame with seq_num=[6] and payload=[$which he employs when investigating cases for a wide variety of clients,$] and trailer=[01001010] , Modified [-1] , Lost [Yes], Duplicate [0], Delay [4].
 At time [8.001], Node[0] , Introducing channel error with code =[0000] .
-At time [8.501], Node[0] [sent] frame with seq_num=[0] and payload=[$including Scotland Yard.$] and trailer=[00011000] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+At time [8.501], Node[0] [sent] frame with seq_num=[7] and payload=[$including Scotland Yard.$] and trailer=[00011000] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
 At time[10.001], Node[1] Sending [NACK] with number [6] , loss [No ]
 At time [11.502], Node[0] [sent] frame with seq_num=[6] and payload=[$which he employs when investigating cases for a wide variety of clients,$] and trailer=[01001010] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
 Uploading payload=[which he employs when investigating cases for a wide variety of clients,] and seq_num =[6] to the network layer
-Uploading payload=[including Scotland Yard.] and seq_num =[0] to the network layer
-At time[13.002], Node[1] Sending [ACK] with number [1] , loss [No ]
+Uploading payload=[including Scotland Yard.] and seq_num =[7] to the network layer
+At time[13.002], Node[1] Sending [ACK] with number [0] , loss [No ]
