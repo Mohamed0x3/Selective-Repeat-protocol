@@ -150,7 +150,7 @@ void Node::handleSenderMessage(DataLinkMessage_Base *dl_msg)
     if (dl_msg->getType() == int(FrameType::ACK))
     {
 
-        int next_seq_num = dl_msg->getHeader();       // next seq_num
+        int next_seq_num = dl_msg->getN_ack_num();       // next seq_num
         if (next_seq_num >= par("SN").intValue() + 1) // this shouldn't happen
             throw std::runtime_error("ERR:: Message header is wrong!");
 
@@ -175,7 +175,7 @@ void Node::handleSenderMessage(DataLinkMessage_Base *dl_msg)
     // (Sender <--NACK-- Receiver)
     else
     {
-        int seq_num = dl_msg->getHeader();         // get control message seq_num
+        int seq_num = dl_msg->getN_ack_num();         // get control message seq_num
         if (seq_num >= (par("SN").intValue() + 1)) // this shouldn't happen
             throw std::runtime_error("ERR:: Message header is wrong!");
 
@@ -261,7 +261,7 @@ void Node::handleReceiverMessage(DataLinkMessage_Base *dl_msg)
                 {
                     DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
                     ack_msg->setType(int(FrameType::ACK));
-                    ack_msg->setHeader(base_seq_num);
+                    ack_msg->setN_ack_num(base_seq_num);
                     sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
                 }
             }
@@ -282,7 +282,7 @@ void Node::handleReceiverMessage(DataLinkMessage_Base *dl_msg)
                     {
                         DataLinkMessage_Base *nack_msg = new DataLinkMessage_Base();
                         nack_msg->setType(int(FrameType::NACK));
-                        nack_msg->setHeader(base_seq_num);
+                        nack_msg->setN_ack_num(base_seq_num);
                         sendDelayed(nack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
                     }
                 }
@@ -294,50 +294,51 @@ void Node::handleReceiverMessage(DataLinkMessage_Base *dl_msg)
                     {
                         DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
                         ack_msg->setType(int(FrameType::ACK));
-                        ack_msg->setHeader(base_seq_num);
+                        ack_msg->setN_ack_num(base_seq_num);
                         sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
                     }
                 }
             }
         }
-        else
-        {
-            // Check if seq_num => Then send Nack
-            if (dl_msg->getHeader() == base_seq_num)
-            {
-                bool lost = false;
-                if (uniform(0, 1) < par("LP").doubleValue())
-                {
-                    lost = true;
-                }
-                // NACK
-                if (!no_nack)
-                {
-                    no_nack = true;
-                    logSendControl("NACK", base_seq_num, lost);
-                    if (!lost)
-                    {
-                        DataLinkMessage_Base *nack_msg = new DataLinkMessage_Base();
-                        nack_msg->setType(int(FrameType::NACK));
-                        nack_msg->setHeader(base_seq_num);
-                        sendDelayed(nack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
-                    }
-                }
-                // ACK
-                else
-                {
-                    logSendControl("ACK", base_seq_num, lost);
-                    if (!lost)
-                    {
-                        DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
-                        ack_msg->setType(int(FrameType::ACK));
-                        ack_msg->setHeader(base_seq_num);
-                        sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
-                    }
-                }
-            }
-            // Else keep silent
-        }
+        // Else keep slient!
+        // else
+        // {
+        //     // Check if seq_num => Then send Nack
+        //     if (dl_msg->getHeader() == base_seq_num)
+        //     {
+        //         bool lost = false;
+        //         if (uniform(0, 1) < par("LP").doubleValue())
+        //         {
+        //             lost = true;
+        //         }
+        //         // NACK
+        //         if (!no_nack)
+        //         {
+        //             no_nack = true;
+        //             logSendControl("NACK", base_seq_num, lost);
+        //             if (!lost)
+        //             {
+        //                 DataLinkMessage_Base *nack_msg = new DataLinkMessage_Base();
+        //                 nack_msg->setType(int(FrameType::NACK));
+        //                 nack_msg->setHeader(base_seq_num);
+        //                 sendDelayed(nack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+        //             }
+        //         }
+        //         // ACK
+        //         else
+        //         {
+        //             logSendControl("ACK", base_seq_num, lost);
+        //             if (!lost)
+        //             {
+        //                 DataLinkMessage_Base *ack_msg = new DataLinkMessage_Base();
+        //                 ack_msg->setType(int(FrameType::ACK));
+        //                 ack_msg->setHeader(base_seq_num);
+        //                 sendDelayed(ack_msg, par("PT").doubleValue() + par("TD").doubleValue(), "port$o");
+        //             }
+        //         }
+        //     }
+        //     // Else keep silent
+        // }
         // else "Slient" (CRC is wrong => no reply)
     }
     // If out_of_window then keep silent

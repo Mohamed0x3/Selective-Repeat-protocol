@@ -18,7 +18,7 @@ At time[6], Node[1] Sending [ACK] with number [1] , loss [No ]
 At time[6.5], Node[1] Sending [ACK] with number [4] , loss [No ]
 At time [7], Node[0] , Introducing channel error with code =[1000] .
 At time [7.5], Node[0] [sent] frame with seq_num=[4] and payload=[$It is considered// the nationcl flower of Japan.$] and trailer=[00011100] , Modified [241] , Lost [No], Duplicate [0], Delay [0].
-At time[9], Node[1] Sending [NACK] with number [4] , loss [No ]
-At time [10.501], Node[0] [sent] frame with seq_num=[4] and payload=[$It is considered// the national flower of Japan.$] and trailer=[00011100] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
+Time out event at time [17.5], at Node[0] for frame with seq_num=[4]
+At time [18.001], Node[0] [sent] frame with seq_num=[4] and payload=[$It is considered// the national flower of Japan.$] and trailer=[00011100] , Modified [-1] , Lost [No], Duplicate [0], Delay [0].
 Uploading payload=[It is considered/ the national flower of Japan.] and seq_num =[4] to the network layer
-At time[12.001], Node[1] Sending [ACK] with number [5] , loss [No ]
+At time[19.501], Node[1] Sending [ACK] with number [5] , loss [No ]
